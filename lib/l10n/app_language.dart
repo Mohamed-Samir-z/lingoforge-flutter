@@ -249,4 +249,106 @@ class AppStrings {
   String get pronPermission => _p(
       'Microphone permission is needed for pronunciation practice.',
       'محتاجين إذن الميكروفون عشان التدريب على النطق.');
+
+  // ---------- إضافات v1.2.0 ----------
+  // الترحيب
+  String get obSkip => _p('Skip', 'تخطّي');
+  String get obNext => _p('Next', 'اللي بعده');
+  String get obStart => _p("Let's go", 'يلا بينا');
+  String get ob1Title => _p('Learn at YOUR level', 'اتعلّم على مستواك انت');
+  String get ob1Body => _p(
+      'A quick placement test finds your level, then every word and game is tuned exactly to it.',
+      'اختبار تحديد مستوى سريع يعرف مستواك، وبعدها كل كلمة ولعبة تتظبط على مستواك بالظبط.');
+  String get ob2Title => _p('Words that stick', 'كلمات تثبت في دماغك');
+  String get ob2Body => _p(
+      'Smart review brings back words just before you forget them — plus a daily word, phrases, and pronunciation practice.',
+      'مراجعة ذكية بترجّعلك الكلمات قبل ما تنساها — وكلمة يومية وعبارات وتدريب نطق.');
+  String get ob3Title => _p('Play and earn', 'العب واكسب');
+  String get ob3Body => _p(
+      'Five games, a daily challenge, XP and streaks. A few minutes a day is all it takes.',
+      'خمس ألعاب وتحدي يومي ونقاط XP وأيام التزام. دقايق كل يوم وخلاص.');
+
+  // الرئيسية
+  String get todaysWord => _p("Today's word", 'كلمة النهاردة');
+  String get seeWord => _p('See the word', 'شوف الكلمة');
+  String get myWordsTitle => _p('My Words', 'كلماتي');
+  String get myWordsSubtitle => _p(
+      'Your learned words and smart review', 'الكلمات اللي اتعلمتها والمراجعة الذكية');
+  String get dailyChallengeTitle => _p('Daily Challenge', 'التحدي اليومي');
+  String get dailyChallengeSubtitle => _p(
+      '5 quick questions — a new set every day', '٥ أسئلة سريعة — مجموعة جديدة كل يوم');
+  String get challengeDoneToday =>
+      _p('Done for today ✓ Come back tomorrow', 'خلصت تحدي النهاردة ✓ تعالى بكرة');
+  String get phrasesTitle => _p('Everyday Phrases', 'عبارات يومية');
+  String get phrasesSubtitle => _p(
+      'Useful phrases for greetings, travel, food and more',
+      'عبارات مفيدة للتحية والسفر والأكل وحاجات تانية');
+  String get statsTitle => _p('My Progress', 'تقدّمي');
+  String get statsSubtitle =>
+      _p('Your XP, words and best scores', 'نقاطك وكلماتك وأفضل نتايجك');
+  String get reviewDue => _p('Review due', 'مراجعة مستحقة');
+  String reviewDueCount(int n) =>
+      _p('$n words to review today', '$n كلمة للمراجعة النهاردة');
+  String get gamesSection => _p('Games', 'الألعاب');
+  String get learnSection => _p('Learn', 'اتعلّم');
+  String levelProgressNote(String next) => _p(
+      'Keep going — next level: $next', 'كمّل كده — المستوى الجاي: $next');
+  String get topLevelNote =>
+      _p('You are at the top level — amazing! 🏆', 'انت في أعلى مستوى — عاش! 🏆');
+
+  // كلماتي والمراجعة الذكية
+  String get noWordsYet => _p(
+      'No learned words yet. Learn words from "Word at Your Level" and they will appear here.',
+      'لسه معندكش كلمات متعلمة. اتعلّم كلمات من "كلمة على مستواك" وهتظهر هنا.');
+  String get startReview => _p('Start review', 'ابدأ المراجعة');
+  String get allReviewed =>
+      _p('All caught up! No reviews due now 🎉', 'كله تمام! مفيش مراجعة مستحقة دلوقتي 🎉');
+  String get tapToRevealMeaning =>
+      _p('Tap to see the meaning', 'دوس عشان تشوف المعنى');
+  String get iRemember => _p('I remember it ✓', 'فاكرها ✓');
+  String get iForgot => _p('I forgot it', 'نسيتها');
+  String reviewProgress(int i, int total) =>
+      _p('Card $i of $total', 'كارت $i من $total');
+  String get reviewDone => _p('Review complete! 🎉', 'المراجعة خلصت! 🎉');
+  String get boxLabel => _p('Memory level', 'قوة الحفظ');
+
+  // التحدي اليومي
+  String get challengeIntro => _p(
+      '5 quick questions from your level. Finish them all to earn bonus XP!',
+      '٥ أسئلة سريعة من مستواك. خلّصهم كلهم عشان تكسب XP زيادة!');
+  String get startChallenge => _p('Start', 'ابدأ');
+  String challengeQ(int i) => _p('Question $i of 5', 'سؤال $i من ٥');
+  String get challengeDone => _p('Challenge complete! 🎉', 'التحدي خلص! 🎉');
+  String challengeScore(int n) => _p('You got $n of 5 right', 'جبت $n من ٥ صح');
+
+  // عبارات
+  String get catGreetings => _p('Greetings', 'تحية وتعريف');
+  String get catTravel => _p('Travel', 'سفر ومواصلات');
+  String get catFood => _p('Food & Restaurants', 'أكل ومطاعم');
+  String get catShopping => _p('Shopping', 'تسوّق');
+  String get catWork => _p('Work', 'شغل');
+  String get catDaily => _p('Daily Life', 'حياة يومية');
+
+  // إحصائيات
+  String get xpThisWeek => _p('XP in the last 7 days', 'XP آخر ٧ أيام');
+  String get totalXp => _p('Total XP', 'إجمالي XP');
+  String get wordsByLevel => _p('Learned words by level', 'كلمات متعلمة حسب المستوى');
+  String get bestScores => _p('Best scores', 'أفضل النتائج');
+  String get noScoresYet =>
+      _p('Play a game and your best score will show here.', 'العب أي لعبة وأفضل نتيجة ليك هتظهر هنا.');
+  String bestScoreLine(String game, int score) => _p('$game: $score', '$game: $score');
+
+  // مشاركة وتذكير
+  String get shareResult => _p('Share my result', 'شارك نتيجتي');
+  String shareText(String level) => _p(
+      'My English level on LingoForge is $level! 🎉 Learn English at your level too.',
+      'مستواي في الإنجليزي على LingoForge هو $level! 🎉 اتعلّم إنجليزي على مستواك انت كمان.');
+  String get reminderTitle => _p('Daily reminder', 'تذكير يومي');
+  String get reminderOn =>
+      _p('We will remind you every day at 7 PM', 'هنفكّرك كل يوم الساعة ٧ بالليل');
+  String get reminderOff => _p('Reminder is off', 'التذكير مقفول');
+  String get reminderNotifTitle => _p('Time to learn! 🦉', 'وقت التعلّم! 🦉');
+  String get reminderNotifBody => _p(
+      'A few minutes with LingoForge keeps your streak alive.',
+      'دقايق مع LingoForge تحافظ على سلسلة أيامك.');
 }

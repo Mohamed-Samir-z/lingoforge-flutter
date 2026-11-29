@@ -4,10 +4,13 @@ import 'app_theme.dart';
 import 'l10n/app_language.dart';
 import 'models/user_progress.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/placement_test_screen.dart';
 import 'widgets/mascot.dart';
 import 'services/dictionary_service.dart';
+import 'services/srs_store.dart';
 import 'services/tts_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// بنحمّل تفضيلات اللغة والمظهر قبل runApp، عشان اختيار محفوظ
 /// (عربي/غامق) ميعملش وميض إنجليزي/فاتح في أول فريم.
@@ -47,8 +50,9 @@ class _LingoForgeAppState extends State<LingoForgeApp> {
   ThemeData _buildTheme(Brightness brightness) {
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: 'Cairo',
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF1565C0),
+        seedColor: const Color(0xFF6C4CF1),
         brightness: brightness,
       ),
     );
@@ -124,9 +128,11 @@ class _RootScreenState extends State<RootScreen> {
   final DictionaryService _dictService = DictionaryService();
   final TtsService _ttsService = TtsService();
   UserProgress? _progress;
+  SrsStore? _srs;
   bool _showPlacement = false;
   bool _placementIsRetake = false;
   bool _loadFailed = false;
+  bool _showOnboarding = false;
 
   @override
   void initState() {
@@ -138,16 +144,29 @@ class _RootScreenState extends State<RootScreen> {
     setState(() => _loadFailed = false);
     try {
       final p = await UserProgress.load();
+      final srs = await SrsStore.load();
+      await srs.syncWithLearned(p.learnedWords);
+      final prefs = await SharedPreferences.getInstance();
+      final onboarded = prefs.getBool('lf_onboarded') ?? false;
       if (!mounted) return;
       setState(() {
         _progress = p;
+        _srs = srs;
         _showPlacement = p.level == null;
         _placementIsRetake = false;
+        _showOnboarding = p.level == null && !onboarded;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() => _loadFailed = true);
     }
+  }
+
+  Future<void> _finishOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('lf_onboarded', true);
+    if (!mounted) return;
+    setState(() => _showOnboarding = false);
   }
 
   void _refresh() {
@@ -187,10 +206,13 @@ class _RootScreenState extends State<RootScreen> {
         ),
       );
     }
-    if (progress == null) {
+    if (progress == null || _srs == null) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
+    }
+    if (_showOnboarding) {
+      return OnboardingScreen(onDone: _finishOnboarding);
     }
     if (_showPlacement) {
       return PlacementTestScreen(
@@ -210,6 +232,7 @@ class _RootScreenState extends State<RootScreen> {
       progress: progress,
       dictService: _dictService,
       ttsService: _ttsService,
+      srsStore: _srs!,
       onProgressChanged: _refresh,
       onRetakePlacement: () => setState(() {
         _placementIsRetake = true;

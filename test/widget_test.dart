@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lingoforge_flutter/app_theme.dart';
+import 'package:lingoforge_flutter/data/phrases.dart';
 import 'package:lingoforge_flutter/data/placement_test.dart';
 import 'package:lingoforge_flutter/data/word_bank.dart';
+import 'package:lingoforge_flutter/services/srs_store.dart';
 import 'package:lingoforge_flutter/l10n/app_language.dart';
 import 'package:lingoforge_flutter/models/user_progress.dart';
 import 'package:lingoforge_flutter/models/word_entry.dart';
@@ -324,6 +326,67 @@ void main() {
       expect(bankWord('journey')?.level, 'B1');
       expect(bankWord(' Journey ')?.word, 'journey');
       expect(bankWord('notawordatall'), isNull);
+    });
+  });
+
+  group('v1.2 expanded content', () {
+    test('word bank grew past 530 with no duplicate words', () {
+      expect(wordBank.length, greaterThanOrEqualTo(530));
+      final seen = <String>{};
+      for (final e in wordBank) {
+        expect(seen.add(e.word.toLowerCase()), isTrue,
+            reason: 'duplicate word in bank: ${e.word}');
+        expect(e.definitionEn.trim(), isNotEmpty);
+        expect(e.meaningAr.trim(), isNotEmpty);
+        expect(e.exampleEn.trim(), isNotEmpty);
+        expect(e.clues, isNotEmpty);
+      }
+      for (final level in cefrLevels) {
+        expect(wordsForLevel(level).length, greaterThanOrEqualTo(80),
+            reason: 'Level $level should have 80+ words after expansion');
+      }
+    });
+
+    test('placement bank has 55+ choice questions with valid answers', () {
+      expect(placementQuestionBank.length, greaterThanOrEqualTo(55));
+      for (final q in placementQuestionBank) {
+        expect(q.options.length, 4, reason: q.question);
+        expect(q.correctIndex, inInclusiveRange(0, 3));
+        expect(q.options[q.correctIndex].trim(), isNotEmpty);
+      }
+    });
+
+    test('phrases: 90 entries, 15 per category', () {
+      expect(phrases.length, 90);
+      for (final cat in phraseCategoryOrder) {
+        expect(phrases.where((p) => p.category == cat).length, 15,
+            reason: cat);
+      }
+    });
+  });
+
+  group('SRS store (Leitner)', () {
+    test('new learned words are due immediately, review moves boxes',
+        () async {
+      final srs = SrsStore({});
+      final today = DateTime(2026, 1, 10);
+      await srs.syncWithLearned({'apple', 'zebra'}, now: today);
+      expect(srs.dueWords({'apple', 'zebra'}, now: today),
+          containsAll(['apple', 'zebra']));
+      // فاكرها: صندوق 1 → مستحقة بكرة، مش النهاردة
+      await srs.review('apple', true, now: today);
+      expect(srs.boxOf('apple'), 1);
+      expect(srs.dueWords({'apple', 'zebra'}, now: today), ['zebra']);
+      expect(
+          srs.dueWords({'apple', 'zebra'},
+              now: today.add(const Duration(days: 1))),
+          contains('apple'));
+      // ناسيها: ترجع صندوق 0 ومستحقة بكرة
+      await srs.review('apple', false, now: today);
+      expect(srs.boxOf('apple'), 0);
+      expect(
+          srs.dueWords({'apple'}, now: today.add(const Duration(days: 1))),
+          ['apple']);
     });
   });
 }

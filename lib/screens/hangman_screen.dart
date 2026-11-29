@@ -82,6 +82,8 @@ class _HangmanScreenState extends State<HangmanScreen> {
       });
       await widget.progress.markLearned(_entry.word);
       await widget.progress.addReward(xpGain: 15, pointsGain: 7);
+      await widget.progress.recordBestScore(
+          'hangman', (widget.progress.bestScores['hangman'] ?? 0) + 1);
       widget.onProgressChanged();
       widget.ttsService.pronounce(_entry.word);
     } else if (_mistakes >= _maxMistakes) {

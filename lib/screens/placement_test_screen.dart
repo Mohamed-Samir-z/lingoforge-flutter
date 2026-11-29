@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../app_theme.dart';
 import '../data/placement_test.dart';
@@ -9,6 +10,7 @@ import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../widgets/confetti.dart';
 import '../widgets/mascot.dart';
 import '../widgets/mascot_reaction.dart';
 
@@ -168,7 +170,7 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: _finalLevel != null
-                    ? _resultView(context)
+                    ? ConfettiCelebration(child: _resultView(context))
                     : !_started
                         ? _introView(context)
                         : _questionView(context),
@@ -434,6 +436,12 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
         FilledButton(
           onPressed: widget.onFinished,
           child: Text(s.startLearning),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () => Share.share(s.shareText(level)),
+          icon: const Icon(Icons.share),
+          label: Text(s.shareResult),
         ),
         ..._wrongReview(context),
       ],

@@ -113,6 +113,7 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
 
   void _next() {
     if (_round >= _totalRounds) {
+      widget.progress.recordBestScore('scramble', _score);
       setState(() => _finished = true);
     } else {
       setState(() {

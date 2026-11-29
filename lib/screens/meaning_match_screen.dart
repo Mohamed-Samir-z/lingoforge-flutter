@@ -113,6 +113,7 @@ class _MeaningMatchScreenState extends State<MeaningMatchScreen> {
 
   void _next() {
     if (_round >= _totalRounds) {
+      widget.progress.recordBestScore('meaning', _score);
       setState(() => _finished = true);
     } else {
       setState(() {

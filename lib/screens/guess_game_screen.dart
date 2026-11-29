@@ -123,6 +123,7 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
     }
     widget.ttsService.pronounce(_entry.word, audioUrl: _audioUrl);
     if (!correct && _lives <= 0) {
+      await widget.progress.recordBestScore('guess', _score);
       setState(() => _gameOver = true);
     }
   }
