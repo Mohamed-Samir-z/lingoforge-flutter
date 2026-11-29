@@ -1,7 +1,7 @@
 name: lingoforge_flutter
 description: "LingoForge — تطبيق تعلّم إنجليزي للناطقين بالعربية (لهجة مصرية): اختبار تحديد مستوى، كلمة على مستواك، لعبة خمّن الكلمة، قاموس ونطق."
 publish_to: "none"
-version: 1.4.0+6
+version: 1.4.1+7
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

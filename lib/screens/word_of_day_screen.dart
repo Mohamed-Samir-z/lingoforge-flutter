@@ -146,6 +146,8 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
         _heardText = null;
         _pronNote = null;
       });
+      // وقّف أي صوت شغال قبل ما المايك يفتح
+      await widget.ttsService.stop();
       await _speech.listen(
         onResult: _onSpeechResult,
         listenOptions: SpeechListenOptions(
@@ -208,17 +210,6 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
     }
   }
 
-  Future<void> _markLearned() async {
-    final already = widget.progress.learnedWords.contains(_entry.word);
-    if (!already) {
-      await widget.progress.markLearned(_entry.word);
-      await widget.progress.addReward(xpGain: 5, pointsGain: 2);
-      SoundService.instance.pop();
-      widget.onProgressChanged();
-      if (mounted) setState(() {});
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final lang = LanguageScope.of(context);
@@ -231,7 +222,9 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-          GestureDetector(
+SizedBox(
+            width: double.infinity,
+            child:           GestureDetector(
             onTap: () => setState(() => _revealed = !_revealed),
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
@@ -279,8 +272,12 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
                     ),
                     const SizedBox(height: 16),
                     FilledButton.icon(
-                      onPressed: () => widget.ttsService
-                          .pronounce(_entry.word, audioUrl: _audioUrl),
+                      // أثناء التسجيل زرار السماع مقفول — عشان صوت
+                      // التطبيق نفسه ميتلقطش في المايك ويتحسب نطق
+                      onPressed: _listening
+                          ? null
+                          : () => widget.ttsService
+                              .pronounce(_entry.word, audioUrl: _audioUrl),
                       icon: const Icon(Icons.volume_up),
                       label: Text(s.listen),
                     ),
@@ -304,6 +301,7 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
               ),
               ),
             ),
+          ),
           ),
           if (_revealed) ...[
             const SizedBox(height: 12),
@@ -337,7 +335,9 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.volume_up_outlined),
-                      onPressed: () => widget.ttsService.speak(_entry.exampleEn),
+                      onPressed: _listening
+                          ? null
+                          : () => widget.ttsService.speak(_entry.exampleEn),
                     ),
                   ],
                 ),
@@ -349,24 +349,23 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
             _pronFeedback(context),
           ],
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: learned ? null : _markLearned,
-                  icon: const Icon(Icons.check),
-                  label: Text(learned ? s.alreadyLearned : s.markLearned),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _nextWord,
+              icon: const Icon(Icons.refresh, size: 22),
+              label: Text(s.anotherWord),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _nextWord,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(s.anotherWord),
-                ),
-              ),
-            ],
+            ),
           ),
           ],
         ),
