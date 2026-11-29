@@ -26,6 +26,7 @@ class WordOfDayScreen extends StatefulWidget {
   final DictionaryService dictService;
   final TtsService ttsService;
   final VoidCallback onProgressChanged;
+  final WordEntry? initialEntry;
 
   const WordOfDayScreen({
     super.key,
@@ -33,6 +34,7 @@ class WordOfDayScreen extends StatefulWidget {
     required this.dictService,
     required this.ttsService,
     required this.onProgressChanged,
+    this.initialEntry,
   });
 
   @override
@@ -69,7 +71,7 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
   @override
   void initState() {
     super.initState();
-    _entry = _pickWord();
+    _entry = widget.initialEntry ?? _pickWord();
     _fetchAudio();
   }
 

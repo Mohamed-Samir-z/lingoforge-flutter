@@ -5,14 +5,15 @@ import '../data/word_bank.dart';
 import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
 import '../services/dictionary_service.dart';
-import '../services/notification_service.dart';
-import '../services/sound_service.dart';
 import '../services/srs_store.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
 import '../widgets/motion.dart';
 import 'daily_challenge_screen.dart';
+import 'expressions_screen.dart';
+import 'settings_screen.dart';
+import 'speed_game_screen.dart';
 import 'dictionary_screen.dart';
 import 'guess_game_screen.dart';
 import 'hangman_screen.dart';
@@ -36,6 +37,7 @@ class HomeScreen extends StatelessWidget {
   final SrsStore srsStore;
   final VoidCallback onProgressChanged;
   final VoidCallback onRetakePlacement;
+  final VoidCallback onImported;
 
   const HomeScreen({
     super.key,
@@ -45,6 +47,7 @@ class HomeScreen extends StatelessWidget {
     required this.srsStore,
     required this.onProgressChanged,
     required this.onRetakePlacement,
+    required this.onImported,
   });
 
   @override
@@ -154,6 +157,16 @@ class HomeScreen extends StatelessWidget {
             ),
             _featureButton(
               context,
+              icon: Icons.forum,
+              title: s.expressionsTitle,
+              subtitle: s.expressionsSubtitle,
+              onTap: () => _open(
+                context,
+                ExpressionsScreen(ttsService: ttsService),
+              ),
+            ),
+            _featureButton(
+              context,
               icon: Icons.search,
               title: s.dictionaryTitle,
               subtitle: s.dictionarySubtitle,
@@ -173,6 +186,16 @@ class HomeScreen extends StatelessWidget {
               onTap: () => _open(
                 context,
                 StatsScreen(progress: progress),
+              ),
+            ),
+            _featureButton(
+              context,
+              icon: Icons.settings,
+              title: s.settingsTitle,
+              subtitle: s.settingsSubtitle,
+              onTap: () => _open(
+                context,
+                SettingsScreen(onImported: onImported),
               ),
             ),
             const SizedBox(height: 12),
@@ -276,10 +299,20 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            const _ReminderTile(),
-            const SizedBox(height: 12),
-            const _SoundTile(),
+            _featureButton(
+              context,
+              icon: Icons.timer,
+              title: s.speedTitle,
+              subtitle: s.speedSubtitle,
+              onTap: () => _open(
+                context,
+                SpeedGameScreen(
+                  progress: progress,
+                  ttsService: ttsService,
+                  onProgressChanged: onProgressChanged,
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             Text(
               s.learnedCount(progress.learnedWords.length),
@@ -417,14 +450,8 @@ class HomeScreen extends StatelessWidget {
   Widget _todayWordCard(BuildContext context, String level) {
     final s = LanguageScope.of(context).strings;
     final theme = Theme.of(context);
-    final pool = wordsForLevel(level);
-    if (pool.isEmpty) return const SizedBox.shrink();
-    final fresh =
-        pool.where((e) => !progress.learnedWords.contains(e.word)).toList();
-    final source = fresh.isNotEmpty ? fresh : pool;
-    final now = DateTime.now();
-    final dayIndex = now.difference(DateTime(now.year)).inDays;
-    final entry = source[dayIndex % source.length];
+    final entry = todaysWord(level, progress.learnedWords);
+    if (entry == null) return const SizedBox.shrink();
     return Card(
       child: ListTile(
         leading: CircleAvatar(
@@ -449,6 +476,7 @@ class HomeScreen extends StatelessWidget {
               dictService: dictService,
               ttsService: ttsService,
               onProgressChanged: onProgressChanged,
+              initialEntry: entry,
             ),
           ),
           child: Text(s.seeWord),
@@ -516,98 +544,6 @@ class HomeScreen extends StatelessWidget {
           size: 16,
         ),
         onTap: onTap,
-      ),
-    );
-  }
-}
-
-/// مفتاح المؤثرات الصوتية — حالة محلية مستقلة.
-class _SoundTile extends StatefulWidget {
-  const _SoundTile();
-
-  @override
-  State<_SoundTile> createState() => _SoundTileState();
-}
-
-class _SoundTileState extends State<_SoundTile> {
-  bool _on = SoundService.instance.enabled;
-
-  @override
-  void initState() {
-    super.initState();
-    SoundService.instance.loadPref().then((_) {
-      if (mounted) setState(() => _on = SoundService.instance.enabled);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = LanguageScope.of(context).strings;
-    return Card(
-      child: SwitchListTile(
-        secondary: Icon(Icons.music_note,
-            color: Theme.of(context).colorScheme.primary),
-        title: Text(s.soundEffects,
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(_on ? s.soundEffectsOn : s.soundEffectsOff),
-        value: _on,
-        onChanged: (v) {
-          setState(() => _on = v);
-          SoundService.instance.setEnabled(v);
-        },
-      ),
-    );
-  }
-}
-
-/// مفتاح التذكير اليومي (٧ مساءً) — حالة محلية مستقلة.
-class _ReminderTile extends StatefulWidget {
-  const _ReminderTile();
-
-  @override
-  State<_ReminderTile> createState() => _ReminderTileState();
-}
-
-class _ReminderTileState extends State<_ReminderTile> {
-  final NotificationService _service = NotificationService();
-  bool _on = false;
-  bool _loaded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _service.isEnabled().then((v) {
-      if (mounted) {
-        setState(() {
-          _on = v;
-          _loaded = true;
-        });
-      }
-    });
-  }
-
-  Future<void> _toggle(bool value) async {
-    final s = LanguageScope.of(context).strings;
-    setState(() => _on = value);
-    final ok = await _service.setEnabled(
-        value, s.reminderNotifTitle, s.reminderNotifBody);
-    if (!ok && mounted) {
-      setState(() => _on = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = LanguageScope.of(context).strings;
-    return Card(
-      child: SwitchListTile(
-        secondary: Icon(Icons.notifications_active,
-            color: Theme.of(context).colorScheme.primary),
-        title: Text(s.reminderTitle,
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(_on ? s.reminderOn : s.reminderOff),
-        value: _on,
-        onChanged: _loaded ? _toggle : null,
       ),
     );
   }

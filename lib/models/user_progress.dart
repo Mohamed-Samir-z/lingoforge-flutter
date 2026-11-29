@@ -91,10 +91,10 @@ class UserProgress {
   }
 
   /// يزوّد XP ونقاط ويحدّث سلسلة الأيام (streak) حسب تاريخ النهاردة.
-  Future<void> addReward({int xpGain = 0, int pointsGain = 0}) async {
+  Future<void> addReward({int xpGain = 0, int pointsGain = 0, DateTime? nowOverride}) async {
     xp += xpGain;
     points += pointsGain;
-    final now = DateTime.now();
+    final now = nowOverride ?? DateTime.now();
     final today =
         '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     if (xpGain != 0) {
@@ -108,6 +108,21 @@ class UserProgress {
       lastPlayedDay = today;
     }
     await save();
+  }
+
+/// XP المكتسب في الأسبوع الحالي (من الاتنين لحد النهاردة).
+  int xpThisWeek({DateTime? nowOverride}) {
+    final now = nowOverride ?? DateTime.now();
+    final monday = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+    var sum = 0;
+    for (var i = 0; i < 7; i++) {
+      final d = monday.add(Duration(days: i));
+      final key =
+          '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      sum += xpLog[key] ?? 0;
+    }
+    return sum;
   }
 
   Future<void> markLearned(String word) async {

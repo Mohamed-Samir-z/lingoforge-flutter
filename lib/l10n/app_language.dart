@@ -370,4 +370,50 @@ class AppStrings {
   String get reminderNotifBody => _p(
       'A few minutes with LingoForge keeps your streak alive.',
       'دقايق مع LingoForge تحافظ على سلسلة أيامك.');
+
+  // ---------- إضافات v1.4.0 ----------
+  String get settingsTitle => _p('Settings', 'الإعدادات');
+  String get settingsSubtitle => _p('Language, theme, sounds, reminder and backup', 'اللغة والمظهر والأصوات والتذكير والنسخة الاحتياطية');
+  String get languageLabel => _p('App language', 'لغة التطبيق');
+  String get themeLabel => _p('Theme', 'المظهر');
+  String get themeSystem => _p('System', 'حسب الجهاز');
+  String get themeLight => _p('Light', 'فاتح');
+  String get themeDark => _p('Dark', 'غامق');
+  String get weeklyGoalLabel => _p('Weekly XP goal', 'هدف XP الأسبوعي');
+  String weeklyGoalProgress(int done, int goal) =>
+      _p('$done of $goal XP this week', '$done من $goal XP الأسبوع ده');
+  String get weeklyGoalDone => _p('Weekly goal reached! 🎉', 'هدف الأسبوع اتحقق! 🎉');
+  String get backupTitle => _p('Progress backup', 'نسخة احتياطية من التقدم');
+  String get exportProgress => _p('Export my progress', 'صدّر تقدمي');
+  String get exportHint => _p('Share a backup code and keep it somewhere safe', 'شارك كود النسخة الاحتياطية واحفظه في مكان أمان');
+  String get importProgress => _p('Import progress', 'استورد تقدم');
+  String get importHint => _p('Paste a backup code to restore your progress', 'الصق كود نسخة احتياطية عشان ترجّع تقدمك');
+  String get pasteBackupTitle => _p('Paste your backup code', 'الصق كود النسخة الاحتياطية');
+  String get pasteBackupHint => _p('Paste the whole code here…', 'الصق الكود كله هنا…');
+  String get importAction => _p('Import', 'استيراد');
+  String get cancelAction => _p('Cancel', 'إلغاء');
+  String get importSuccess => _p('Progress restored! Restart the app to see everything.', 'التقدم رجع! اقفل التطبيق وافتحه عشان تشوف كل حاجة.');
+  String get importFailed => _p('That code is not a valid LingoForge backup.', 'الكود ده مش نسخة LingoForge سليمة.');
+  String get badgesTitle => _p('Achievements', 'الإنجازات');
+  String badgeUnlocked(String name) => _p('Badge unlocked: $name! 🏆', 'فتحت شارة: $name! 🏆');
+  String get gotIt => _p('Got it', 'تمام');
+  String get speedTitle => _p('Speed Round', 'جولة السرعة');
+  String get speedSubtitle => _p('How many can you get right in 60 seconds?', 'تقدر تجيب كام صح في 60 ثانية؟');
+  String get speedInstruction => _p('Pick the right meaning — fast!', 'اختار المعنى الصح — بسرعة!');
+  String secondsLeft(int n) => _p('$n sec', '$n ثانية');
+  String get timeUp => _p("Time's up! ⏰", 'الوقت خلص! ⏰');
+  String speedResult(int n) => _p('You answered $n correctly in 60 seconds!', 'جاوبت $n صح في 60 ثانية!');
+  String get expressionsTitle => _p('Expressions', 'تعبيرات وأفعال مركبة');
+  String get expressionsSubtitle => _p('Phrasal verbs and idioms people actually use', 'أفعال مركبة وأمثال الناس بتستخدمها فعلًا');
+  String get tabPhrasal => _p('Phrasal verbs', 'أفعال مركبة');
+  String get tabIdioms => _p('Idioms', 'أمثال وتعبيرات');
+  String get searchWordsHint => _p('Search your words…', 'دوّر في كلماتك…');
+  String get noSearchResults => _p('No words match your search.', 'مفيش كلمات مطابقة لبحثك.');
+  String get favoriteAdd => _p('Add to favorites', 'ضيف للمفضلة');
+  String get favoriteRemove => _p('Remove from favorites', 'شيل من المفضلة');
+  String get favoritesLabel => _p('Favorites', 'المفضلة');
+  String get recentSearches => _p('Recent searches', 'عمليات بحث أخيرة');
+  String get catHealth => _p('Health', 'صحة ودكاترة');
+  String get catPhone => _p('Phone & Internet', 'موبايل ونت');
+  String get aboutVersion => _p('LingoForge v1.4.0 — made with 🦉', 'LingoForge v1.4.0 — اتعمل بـ 🦉');
 }

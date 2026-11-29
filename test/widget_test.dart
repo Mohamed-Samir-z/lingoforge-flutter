@@ -5,9 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lingoforge_flutter/app_theme.dart';
+import 'package:lingoforge_flutter/data/expressions.dart';
 import 'package:lingoforge_flutter/data/phrases.dart';
 import 'package:lingoforge_flutter/data/placement_test.dart';
 import 'package:lingoforge_flutter/data/word_bank.dart';
+import 'package:lingoforge_flutter/services/badges.dart';
+import 'package:lingoforge_flutter/services/progress_backup.dart';
 import 'package:lingoforge_flutter/services/srs_store.dart';
 import 'package:lingoforge_flutter/l10n/app_language.dart';
 import 'package:lingoforge_flutter/models/user_progress.dart';
@@ -330,8 +333,8 @@ void main() {
   });
 
   group('v1.2 expanded content', () {
-    test('word bank grew past 1450 with no duplicate words', () {
-      expect(wordBank.length, greaterThanOrEqualTo(1450));
+    test('word bank grew past 1550 with no duplicate words', () {
+      expect(wordBank.length, greaterThanOrEqualTo(1550));
       final seen = <String>{};
       for (final e in wordBank) {
         expect(seen.add(e.word.toLowerCase()), isTrue,
@@ -356,8 +359,8 @@ void main() {
       }
     });
 
-    test('phrases: 90 entries, 15 per category', () {
-      expect(phrases.length, 90);
+    test('phrases: 120 entries, 15 per category', () {
+      expect(phrases.length, 120);
       for (final cat in phraseCategoryOrder) {
         expect(phrases.where((p) => p.category == cat).length, 15,
             reason: cat);
@@ -387,6 +390,99 @@ void main() {
       expect(
           srs.dueWords({'apple'}, now: today.add(const Duration(days: 1))),
           ['apple']);
+    });
+  });
+
+  group('v1.4 additions', () {
+    test('todaysWord is deterministic for a date and prefers unlearned', () {
+      final d = DateTime(2026, 3, 15);
+      final a = todaysWord('A1', <String>{}, date: d);
+      final b = todaysWord('A1', <String>{}, date: d);
+      expect(a, isNotNull);
+      expect(a!.word, b!.word);
+      // لو علّمنا كلمة النهاردة، الاختيار يبعد عنها (لسه فيه بدائل)
+      final c = todaysWord('A1', {a.word}, date: d);
+      expect(c, isNotNull);
+      expect(c!.word, isNot(a.word));
+    });
+
+    test('expressions: 90 entries, 60 phrasal + 30 idioms, no dupes', () {
+      expect(expressions.length, 90);
+      expect(expressions.where((e) => e.type == 'phrasal').length, 60);
+      expect(expressions.where((e) => e.type == 'idiom').length, 30);
+      final seen = <String>{};
+      for (final e in expressions) {
+        expect(seen.add(e.expr.toLowerCase()), isTrue,
+            reason: 'duplicate expression ${e.expr}');
+        expect(e.meaningAr.trim(), isNotEmpty);
+        expect(e.exampleEn.trim(), isNotEmpty);
+      }
+    });
+
+    test('phrases grew to 120 with health and phone categories', () {
+      expect(phrases.length, 120);
+      expect(phrases.where((e) => e.category == 'health').length, 15);
+      expect(phrases.where((e) => e.category == 'phone').length, 15);
+      expect(phraseCategoryOrder, containsAll(['health', 'phone']));
+    });
+
+    test('xpThisWeek sums only the current week', () {
+      final wed = DateTime(2026, 3, 18); // أربعاء
+      String key(DateTime d) =>
+          '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      final p = UserProgress(xpLog: {
+        key(DateTime(2026, 3, 16)): 30, // الاتنين — جوه الأسبوع
+        key(DateTime(2026, 3, 18)): 20, // النهاردة
+        key(DateTime(2026, 3, 15)): 99, // الأحد اللي فات — بره
+      });
+      expect(p.xpThisWeek(nowOverride: wed), 50);
+    });
+
+    test('streak increments on consecutive days, resets after a gap',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = UserProgress();
+      final day1 = DateTime(2026, 3, 16, 10);
+      await p.addReward(xpGain: 5, nowOverride: day1);
+      expect(p.streak, 1);
+      await p.addReward(
+          xpGain: 5, nowOverride: day1.add(const Duration(hours: 3)));
+      expect(p.streak, 1, reason: 'same day does not double-count');
+      await p.addReward(
+          xpGain: 5, nowOverride: day1.add(const Duration(days: 1)));
+      expect(p.streak, 2);
+      await p.addReward(
+          xpGain: 5, nowOverride: day1.add(const Duration(days: 3)));
+      expect(p.streak, 1, reason: 'gap resets the streak');
+    });
+
+    test('achievements unlock from progress milestones', () {
+      final fresh = UserProgress();
+      expect(allAchievements.where((b) => b.unlocked(fresh)), isEmpty);
+      final active = UserProgress(
+        xp: 600,
+        learnedWords: {for (var i = 0; i < 60; i++) 'w$i'},
+        streak: 5,
+        bestScores: {'guess': 80},
+        lastChallengeDay: '2026-03-18',
+      );
+      final ids =
+          allAchievements.where((b) => b.unlocked(active)).map((b) => b.id);
+      expect(ids,
+          containsAll(['xp100', 'xp500', 'words10', 'words50', 'streak3', 'gamer', 'challenge1']));
+      expect(ids, isNot(contains('xp1500')));
+    });
+
+    test('progress backup parse validates the envelope', () {
+      expect(ProgressBackup.parse('not json'), isNull);
+      expect(ProgressBackup.parse('{"app":"Other","data":{}}'), isNull);
+      expect(
+          ProgressBackup.parse(
+              '{"app":"LingoForge","version":1,"data":{"lf_xp":42}}'),
+          isNotNull);
+      expect(
+          ProgressBackup.parse('{"app":"LingoForge","data":{"unknown":1}}'),
+          isNull);
     });
   });
 }

@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'l10n/app_language.dart';
+import 'data/word_bank.dart';
 import 'models/user_progress.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/placement_test_screen.dart';
 import 'widgets/mascot.dart';
+import 'services/badges.dart';
 import 'services/dictionary_service.dart';
+import 'services/notification_service.dart';
 import 'services/sound_service.dart';
 import 'services/srs_store.dart';
 import 'services/tts_service.dart';
@@ -126,6 +129,9 @@ class RootScreen extends StatefulWidget {
 }
 
 class _RootScreenState extends State<RootScreen> {
+  LanguageController? _langController;
+  bool _badgeChecked = false;
+
   final DictionaryService _dictService = DictionaryService();
   final TtsService _ttsService = TtsService();
   UserProgress? _progress;
@@ -139,6 +145,59 @@ class _RootScreenState extends State<RootScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _langController = LanguageScope.of(context);
+      _langController!.addListener(_refreshReminderLanguage);
+      _refreshReminderLanguage();
+    });
+  }
+
+  /// الإشعار اليومي بيتجدول من جديد بلغة الواجهة الحالية لو
+  /// التذكير مفعّل — عشان تغيير اللغة ميخلّيش الإشعار بلغة قديمة.
+  Future<void> _refreshReminderLanguage() async {
+    final service = NotificationService();
+    if (await service.isEnabled()) {
+      if (!mounted) return;
+      final s = LanguageScope.of(context).strings;
+      await service.setEnabled(true, s.reminderNotifTitle, s.reminderNotifBody);
+    }
+  }
+
+  /// احتفال بسيط بأي شارة إنجاز اتفتحت من آخر مرة.
+  Future<void> _checkBadges(UserProgress p) async {
+    if (_badgeChecked) return;
+    _badgeChecked = true;
+    final fresh = await BadgeTracker.newlyUnlocked(p);
+    if (fresh.isEmpty || !mounted) return;
+    SoundService.instance.levelUp();
+    final lang = LanguageScope.of(context);
+    final s = lang.strings;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.badgesTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final b in fresh)
+              ListTile(
+                leading: Icon(b.icon,
+                    color: Theme.of(ctx).colorScheme.primary, size: 32),
+                title: Text(b.title(lang.isArabic),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(b.desc(lang.isArabic)),
+              ),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.gotIt),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -151,6 +210,8 @@ class _RootScreenState extends State<RootScreen> {
       final prefs = await SharedPreferences.getInstance();
       final onboarded = prefs.getBool('lf_onboarded') ?? false;
       if (!mounted) return;
+      _syncWidgetWord(p);
+      _checkBadges(p);
       setState(() {
         _progress = p;
         _srs = srs;
@@ -171,12 +232,31 @@ class _RootScreenState extends State<RootScreen> {
     setState(() => _showOnboarding = false);
   }
 
+/// بيحفظ كلمة النهاردة في تفضيلات مشتركة بيقراها ويدجت
+  /// الشاشة الرئيسية (أندرويد) عشان يعرضها بره التطبيق.
+  Future<void> _syncWidgetWord(UserProgress p) async {
+    try {
+      final level = p.level;
+      if (level == null) return;
+      final entry = todaysWord(level, p.learnedWords);
+      if (entry == null) return;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          'lf_widget_word', '${entry.word} — ${entry.meaningAr}');
+    } catch (_) {
+      // الودجت اختياري — أي فشل بيعدي بصمت
+    }
+  }
+
   void _refresh() {
+    final p = _progress;
+    if (p != null) _syncWidgetWord(p);
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _langController?.removeListener(_refreshReminderLanguage);
     _ttsService.dispose();
     super.dispose();
   }
@@ -236,6 +316,7 @@ class _RootScreenState extends State<RootScreen> {
       ttsService: _ttsService,
       srsStore: _srs!,
       onProgressChanged: _refresh,
+      onImported: _load,
       onRetakePlacement: () => setState(() {
         _placementIsRetake = true;
         _showPlacement = true;

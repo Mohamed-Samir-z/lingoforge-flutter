@@ -31,6 +31,10 @@ class _PhrasesScreenState extends State<PhrasesScreen> {
         return s.catShopping;
       case 'work':
         return s.catWork;
+      case 'health':
+        return s.catHealth;
+      case 'phone':
+        return s.catPhone;
       default:
         return s.catDaily;
     }

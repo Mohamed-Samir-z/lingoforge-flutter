@@ -33,6 +33,8 @@ class MyWordsScreen extends StatefulWidget {
 }
 
 class _MyWordsScreenState extends State<MyWordsScreen> {
+  String _query = '';
+
   @override
   void initState() {
     super.initState();
@@ -64,12 +66,19 @@ class _MyWordsScreenState extends State<MyWordsScreen> {
   Widget build(BuildContext context) {
     final s = LanguageScope.of(context).strings;
     final theme = Theme.of(context);
-    final entries = _learnedEntries;
+    final allEntries = _learnedEntries;
+    final q = _query.trim().toLowerCase();
+    final entries = q.isEmpty
+        ? allEntries
+        : allEntries
+            .where((e) =>
+                e.word.toLowerCase().contains(q) || e.meaningAr.contains(q))
+            .toList();
     final due = widget.srs.dueWords(widget.progress.learnedWords);
     return Scaffold(
       appBar: AppBar(title: Text(s.myWordsTitle)),
       body: AppBackground(
-        child: entries.isEmpty
+        child: allEntries.isEmpty
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -86,6 +95,16 @@ class _MyWordsScreenState extends State<MyWordsScreen> {
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  TextField(
+                    decoration: InputDecoration(
+                      hintText: s.searchWordsHint,
+                      prefixIcon: const Icon(Icons.search),
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                  const SizedBox(height: 12),
                   Card(
                     color: theme.colorScheme.primaryContainer,
                     child: Padding(
@@ -115,6 +134,12 @@ class _MyWordsScreenState extends State<MyWordsScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  if (entries.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(s.noSearchResults,
+                          textAlign: TextAlign.center),
+                    ),
                   for (final e in entries)
                     Card(
                       margin: const EdgeInsets.only(bottom: 8),

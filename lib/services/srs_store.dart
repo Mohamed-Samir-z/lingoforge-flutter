@@ -71,7 +71,7 @@ class SrsStore {
   }
 
   /// نتيجة مراجعة كلمة: فاكرها → صندوق أعلى وتأجيل أطول،
-  /// ناسيها → ترجع صندوق 0 وتتراجع بكرة.
+  /// ناسيها → ترجع صندوق 0 وتتراجع في نفس اليوم.
   Future<void> review(String word, bool remembered, {DateTime? now}) async {
     final today = now ?? DateTime.now();
     final nextBox = remembered

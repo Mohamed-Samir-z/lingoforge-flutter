@@ -1,17 +1,37 @@
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
 import '../data/word_bank.dart';
 import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
+import '../services/badges.dart';
+import '../services/dict_library.dart';
 import '../widgets/app_background.dart';
 
 /// شاشة تقدّمي: إجماليات (XP/نقاط/التزام/كلمات)، رسم أعمدة
 /// بسيط لـ XP آخر 7 أيام، الكلمات المتعلمة حسب المستوى،
 /// وأفضل نتائج الألعاب.
-class StatsScreen extends StatelessWidget {
+class StatsScreen extends StatefulWidget {
   final UserProgress progress;
 
   const StatsScreen({super.key, required this.progress});
+
+  @override
+  State<StatsScreen> createState() => _StatsScreenState();
+}
+
+class _StatsScreenState extends State<StatsScreen> {
+  int _weeklyGoal = WeeklyGoal.defaultGoal;
+
+  UserProgress get progress => widget.progress;
+
+  @override
+  void initState() {
+    super.initState();
+    WeeklyGoal.load().then((v) {
+      if (mounted) setState(() => _weeklyGoal = v);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,12 +45,49 @@ class StatsScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                _statCard(context, '⭐', '${progress.xp}', s.totalXp),
-                _statCard(context, '🏅', '${progress.points}', s.pointsLabel),
-                _statCard(context, '🔥', '${progress.streak}', s.streakLabel),
-                _statCard(context, '📚', '${progress.learnedWords.length}',
-                    s.myWordsTitle),
+                _statCard(context, Icons.star, '${progress.xp}', s.totalXp),
+                _statCard(context, Icons.monetization_on, '${progress.points}',
+                    s.pointsLabel),
+                _statCard(context, Icons.local_fire_department,
+                    '${progress.streak}', s.streakLabel),
+                _statCard(context, Icons.menu_book,
+                    '${progress.learnedWords.length}', s.myWordsTitle),
               ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              s.weeklyGoalLabel,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(s.weeklyGoalProgress(
+                        progress.xpThisWeek(), _weeklyGoal)),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: _weeklyGoal == 0
+                          ? 0
+                          : (progress.xpThisWeek() / _weeklyGoal)
+                              .clamp(0.0, 1.0),
+                      minHeight: 10,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    if (progress.xpThisWeek() >= _weeklyGoal) ...[
+                      const SizedBox(height: 8),
+                      Text(s.weeklyGoalDone,
+                          style: TextStyle(
+                              color: theme.feedback.success,
+                              fontWeight: FontWeight.bold)),
+                    ],
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 20),
             Text(
@@ -90,6 +147,69 @@ class StatsScreen extends StatelessWidget {
                       ),
               ),
             ),
+            const SizedBox(height: 20),
+            Text(
+              s.badgesTitle,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final b in allAchievements)
+                      _badgeChip(context, b),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _badgeChip(BuildContext context, Achievement b) {
+    final theme = Theme.of(context);
+    final ar = LanguageScope.of(context).isArabic;
+    final unlocked = b.unlocked(progress);
+    final color = unlocked
+        ? theme.colorScheme.primary
+        : theme.colorScheme.outline;
+    return Tooltip(
+      message:
+          '${b.desc(ar)} — ${b.current(progress)}/${b.target}',
+      child: Container(
+        width: 96,
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          border: Border.all(color: color),
+          borderRadius: BorderRadius.circular(12),
+          color: unlocked
+              ? theme.colorScheme.primaryContainer.withOpacity(0.5)
+              : null,
+        ),
+        child: Column(
+          children: [
+            Icon(b.icon, color: color, size: 28),
+            const SizedBox(height: 6),
+            Text(
+              b.title(ar),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: unlocked ? null : theme.colorScheme.outline,
+              ),
+            ),
+            Text(
+              '${b.current(progress)}/${b.target}',
+              style: theme.textTheme.bodySmall,
+            ),
           ],
         ),
       ),
@@ -107,7 +227,7 @@ class StatsScreen extends StatelessWidget {
       case 'guess':
         return s.guessGameTitle;
       case 'hangman':
-        return '${s.hangmanTitle} 🏆';
+        return s.hangmanTitle;
       case 'scramble':
         return s.scrambleTitle;
       case 'meaning':
@@ -118,13 +238,15 @@ class StatsScreen extends StatelessWidget {
         return s.trueFalseTitle;
       case 'sentence':
         return s.sentenceTitle;
+      case 'speed':
+        return s.speedTitle;
       default:
         return key;
     }
   }
 
   Widget _statCard(
-      BuildContext context, String emoji, String value, String label) {
+      BuildContext context, IconData icon, String value, String label) {
     final theme = Theme.of(context);
     return Expanded(
       child: Card(
@@ -133,7 +255,8 @@ class StatsScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
           child: Column(
             children: [
-              Text(emoji, style: const TextStyle(fontSize: 18)),
+              Icon(icon,
+                  size: 20, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 4),
               Text(
                 value,

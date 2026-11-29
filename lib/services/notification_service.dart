@@ -23,17 +23,29 @@ class NotificationService {
   Future<void> _init() async {
     if (_initialized) return;
     tzdata.initializeTimeZones();
-    // ضبط المنطقة المحلية من إزاحة الجهاز الحالية (ساعات كاملة).
+    // ضبط المنطقة المحلية من إزاحة الجهاز الحالية، مع خريطة
+    // للمناطق المشهورة بإزاحات أنصاف/أرباع الساعة.
     try {
-      final offsetHours = DateTime.now().timeZoneOffset.inHours;
-      final name = offsetHours == 0
-          ? 'UTC'
-          : offsetHours > 0
-              ? 'Etc/GMT-$offsetHours'
-              : 'Etc/GMT+${-offsetHours}';
+      final offset = DateTime.now().timeZoneOffset;
+      const knownZones = <int, String>{
+        210: 'Asia/Tehran', // +3:30
+        270: 'Asia/Kabul', // +4:30
+        330: 'Asia/Kolkata', // +5:30
+        345: 'Asia/Kathmandu', // +5:45
+        390: 'Asia/Yangon', // +6:30
+        570: 'Australia/Adelaide', // +9:30
+        630: 'Australia/Adelaide', // +10:30 (صيفي)
+        -210: 'America/St_Johns', // -3:30
+      };
+      final name = knownZones[offset.inMinutes] ??
+          (offset.inMinutes == 0
+              ? 'UTC'
+              : offset.inMinutes > 0
+                  ? 'Etc/GMT-${offset.inHours}'
+                  : 'Etc/GMT+${-offset.inHours}');
       tz.setLocalLocation(tz.getLocation(name));
     } catch (_) {
-      // نكمل بـ UTC الافتراضية لو الإزاحة مش ساعات كاملة
+      // نكمل بـ UTC الافتراضية لو الإزاحة مش معروفة
     }
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _plugin.initialize(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/word_bank.dart';
 import '../l10n/app_language.dart';
 import '../models/word_entry.dart';
+import '../services/dict_library.dart';
 import '../services/dictionary_service.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
@@ -41,6 +42,27 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
 
   // مدخل محلي من بنك الكلمات المدمج (بديل أوفلاين عند فشل النت)
   WordEntry? _localEntry;
+
+  DictLibrary? _library;
+
+  @override
+  void initState() {
+    super.initState();
+    DictLibrary.load().then((lib) {
+      if (mounted) setState(() => _library = lib);
+    });
+  }
+
+  String? get _currentWord =>
+      _result?.word ?? _localEntry?.word;
+
+  Future<void> _toggleFavorite() async {
+    final lib = _library;
+    final w = _currentWord;
+    if (lib == null || w == null) return;
+    await lib.toggleFavorite(w);
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
@@ -81,6 +103,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         _loading = false;
         _result = result;
       });
+      _library?.recordSearch(result.word);
       // الترجمة والكلمات المرتبطة بييجوا في الخلفية، best-effort
       _loadExtras(result.word, token);
     } catch (_) {
@@ -100,6 +123,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   bool _showLocalFallback(String word) {
     final local = bankWord(word);
     if (local == null) return false;
+    _library?.recordSearch(local.word);
     setState(() {
       _loading = false;
       _localEntry = local;
@@ -170,7 +194,62 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           else if (_error != null)
             _messageCard(context, s.connectionError)
           else if (_result == null)
-            _messageCard(context, s.searchIntro)
+            _messageCard(context, s.searchIntro),
+          if (!_loading &&
+              _result == null &&
+              _localEntry == null &&
+              _error == null &&
+              !_notFound &&
+              _library != null &&
+              (_library!.history.isNotEmpty ||
+                  _library!.favorites.isNotEmpty)) ...[
+            if (_library!.favorites.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(s.favoritesLabel,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _library!.favorites
+                    .map((w) => ActionChip(
+                          avatar: const Icon(Icons.star,
+                              size: 16, color: Colors.amber),
+                          label: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(w),
+                          ),
+                          onPressed: () => _search(w),
+                        ))
+                    .toList(),
+              ),
+            ],
+            if (_library!.history.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(s.recentSearches,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _library!.history
+                    .map((w) => ActionChip(
+                          label: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(w),
+                          ),
+                          onPressed: () => _search(w),
+                        ))
+                    .toList(),
+              ),
+            ],
+          ]
           else
             _resultView(context),
           ],
@@ -209,6 +288,19 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                   onPressed: () => widget.ttsService.pronounce(e.word),
                   icon: const Icon(Icons.volume_up),
                   label: Text(s.listen),
+                ),
+                IconButton(
+                  icon: Icon(
+                    (_library?.isFavorite(e.word) ?? false)
+                        ? Icons.star
+                        : Icons.star_border,
+                    color: Colors.amber,
+                    size: 30,
+                  ),
+                  tooltip: (_library?.isFavorite(e.word) ?? false)
+                      ? s.favoriteRemove
+                      : s.favoriteAdd,
+                  onPressed: _toggleFavorite,
                 ),
                 const SizedBox(height: 12),
                 Chip(
@@ -306,6 +398,19 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                       .pronounce(r.word, audioUrl: r.audioUrl),
                   icon: const Icon(Icons.volume_up),
                   label: Text(s.listen),
+                ),
+                IconButton(
+                  icon: Icon(
+                    (_library?.isFavorite(r.word) ?? false)
+                        ? Icons.star
+                        : Icons.star_border,
+                    color: Colors.amber,
+                    size: 30,
+                  ),
+                  tooltip: (_library?.isFavorite(r.word) ?? false)
+                      ? s.favoriteRemove
+                      : s.favoriteAdd,
+                  onPressed: _toggleFavorite,
                 ),
               ],
             ),
