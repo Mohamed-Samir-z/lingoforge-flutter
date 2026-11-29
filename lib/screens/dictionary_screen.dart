@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/word_bank.dart';
 import '../l10n/app_language.dart';
+import '../models/word_entry.dart';
 import '../services/dictionary_service.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
@@ -34,6 +36,12 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   bool _translationTried = false;
   List<String> _related = [];
 
+  // رقم بحث متزايد — نتائج وإضافات أي بحث قديم بتتجاهل
+  int _searchToken = 0;
+
+  // مدخل محلي من بنك الكلمات المدمج (بديل أوفلاين عند فشل النت)
+  WordEntry? _localEntry;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -45,23 +53,28 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     if (word.isEmpty) return;
     if (preset != null) _controller.text = preset;
     FocusScope.of(context).unfocus();
+    final token = ++_searchToken;
     setState(() {
       _loading = true;
       _error = null;
       _notFound = false;
       _result = null;
+      _localEntry = null;
       _translation = null;
       _translationTried = false;
       _related = [];
     });
     try {
       final result = await widget.dictService.lookup(word);
-      if (!mounted) return;
+      if (!mounted || token != _searchToken) return;
       if (result == null) {
-        setState(() {
-          _loading = false;
-          _notFound = true;
-        });
+        // مش موجودة أونلاين — لو عندنا في البنك المدمج نعرضها
+        if (!_showLocalFallback(word)) {
+          setState(() {
+            _loading = false;
+            _notFound = true;
+          });
+        }
         return;
       }
       setState(() {
@@ -69,20 +82,36 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         _result = result;
       });
       // الترجمة والكلمات المرتبطة بييجوا في الخلفية، best-effort
-      _loadExtras(result.word);
+      _loadExtras(result.word, token);
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = 'connection';
-      });
+      if (!mounted || token != _searchToken) return;
+      // النت فشل — لو الكلمة في البنك المدمج نعرضها أوفلاين
+      if (!_showLocalFallback(word)) {
+        setState(() {
+          _loading = false;
+          _error = 'connection';
+        });
+      }
     }
   }
 
-  Future<void> _loadExtras(String word) async {
+  /// بديل أوفلاين: بيعرض مدخل الكلمة من بنك الكلمات المدمج.
+  /// بيرجع true لو الكلمة موجودة واتعرضت.
+  bool _showLocalFallback(String word) {
+    final local = bankWord(word);
+    if (local == null) return false;
+    setState(() {
+      _loading = false;
+      _localEntry = local;
+    });
+    return true;
+  }
+
+  Future<void> _loadExtras(String word, int token) async {
     final translation = await widget.dictService.translateToArabic(word);
     final related = await widget.dictService.relatedWords(word);
-    if (!mounted) return;
+    // تجاهل إضافات بحث قديم: في بحث أحدث بدأ أو النتيجة اتغيرت
+    if (!mounted || token != _searchToken || _result?.word != word) return;
     setState(() {
       _translation = translation;
       _translationTried = true;
@@ -134,6 +163,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
                 ],
               ),
             )
+          else if (_localEntry != null)
+            _localView(context)
           else if (_notFound)
             _messageCard(context, s.wordNotFound(_controller.text.trim()))
           else if (_error != null)
@@ -145,6 +176,88 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// عرض المدخل المحلي (أوفلاين) من بنك الكلمات المدمج.
+  Widget _localView(BuildContext context) {
+    final s = LanguageScope.of(context).strings;
+    final theme = Theme.of(context);
+    final e = _localEntry!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          color: theme.colorScheme.primaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    e.word,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text('${e.partOfSpeech} • ${e.level}'),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => widget.ttsService.pronounce(e.word),
+                  icon: const Icon(Icons.volume_up),
+                  label: Text(s.listen),
+                ),
+                const SizedBox(height: 12),
+                Chip(
+                  avatar: const Icon(Icons.wifi_off, size: 16),
+                  label: Text(s.offlineBankNote),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.definition,
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(e.definitionEn,
+                      style: const TextStyle(fontSize: 15)),
+                ),
+                const SizedBox(height: 12),
+                Text(s.arabicMeaning,
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(e.meaningAr,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                Text(s.example,
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(e.exampleEn,
+                      style: const TextStyle(fontStyle: FontStyle.italic)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
