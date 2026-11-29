@@ -48,7 +48,7 @@ void main() {
 
   test('built placement attempt samples per level and keeps answers', () {
     final attempt = buildPlacementTest(random: Random(42));
-    expect(attempt.length, 18);
+    expect(attempt.length, 24);
     for (final level in placementLevels) {
       expect(attempt.where((q) => q.level == level).length,
           placementCountPerLevel[level],
@@ -81,7 +81,7 @@ void main() {
 
   test('built attempt mixes question types within the same totals', () {
     final attempt = buildPlacementTest(random: Random(7));
-    expect(attempt.length, 18);
+    expect(attempt.length, 24);
     // نفس توزيع المستويات بالظبط
     for (final level in placementLevels) {
       expect(attempt.where((q) => q.level == level).length,
@@ -185,7 +185,7 @@ void main() {
     // والأسئلة بتتختار عشوائيًا من البنك فمش بنفترض سؤال بعينه)
     await tester.tap(find.text('ابدأ الاختبار'));
     await tester.pump();
-    expect(find.text('سؤال 1 من 18'), findsOneWidget);
+    expect(find.text('سؤال 1 من 24'), findsOneWidget);
   });
 
   testWidgets('retake mode shows a cancel button', (tester) async {
@@ -251,7 +251,7 @@ void main() {
     await tester.pump();
 
     // السؤال التاني (A1 برضه) سؤال كتابة: حقل نص وزر تحقق
-    expect(find.text('Question 2 of 18'), findsOneWidget);
+    expect(find.text('Question 2 of 24'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Check'), findsOneWidget);
   });

@@ -132,10 +132,10 @@ class AppStrings {
       'اسمع، وبعدين اختار الكلمة اللي سمعتها');
   String get welcomeTitle => _p('Welcome to LingoForge 👋', 'أهلاً بيك في LingoForge 👋');
   String get welcomeBody => _p(
-      'A quick test of 18 questions (vocabulary and grammar), from easy to hard, '
+      'A quick test of 24 questions (vocabulary and grammar), from easy to hard, '
       'so we can find your English level and tune the words and games exactly to it. '
       'Answer as best you can — if you are not sure, pick the closest answer.',
-      'هنعمل اختبار سريع من ١٨ سؤال (مفردات وقواعد) من الأسهل للأصعب، '
+      'هنعمل اختبار سريع من ٢٤ سؤال (مفردات وقواعد) من الأسهل للأصعب، '
       'عشان نعرف مستواك في الإنجليزي ونظبط الكلمات والألعاب على مستواك بالظبط. '
       'جاوب على قد ما تقدر، ولو مش عارف سؤال اختار الأقرب ليك.');
   String get startTest => _p('Start the test', 'ابدأ الاختبار');

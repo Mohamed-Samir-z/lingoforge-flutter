@@ -74,13 +74,13 @@ class PlacementQuestion {
 /// مستويات الاختبار بالترتيب من الأسهل للأصعب.
 const List<String> placementLevels = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
-/// عدد أسئلة كل مستوى في المحاولة الواحدة (المجموع ١٨ سؤال).
+/// عدد أسئلة كل مستوى في المحاولة الواحدة (المجموع ٢٤ سؤال).
 const Map<String, int> placementCountPerLevel = {
-  'A1': 3,
-  'A2': 3,
-  'B1': 4,
-  'B2': 4,
-  'C1': 4,
+  'A1': 4,
+  'A2': 4,
+  'B1': 5,
+  'B2': 5,
+  'C1': 6,
 };
 
 /// بنك أسئلة اختبار تحديد المستوى: ٤٠ سؤال (٨ لكل مستوى)، مفردات وقواعد.
@@ -505,8 +505,8 @@ PlacementQuestion listenQuestion(
   ).shuffledOptions(rng);
 }
 
-/// بيبني محاولة اختبار جديدة من ١٨ سؤال بأنواع مخلوطة، بنفس
-/// توزيع المستويات (٣/٣/٤/٤/٤):
+/// بيبني محاولة اختبار جديدة من ٢٤ سؤال بأنواع مخلوطة، بنفس
+/// توزيع المستويات (٤/٤/٥/٥/٦):
 /// - أسئلة اختيار من متعدد بتتختار عشوائيًا من بنك الأسئلة.
 /// - سؤال كتابة واحد لكل مستوى من كلمات بنك الكلمات.
 /// - سؤال استماع في مستويات A1 وB1 وC1.
@@ -524,19 +524,23 @@ List<PlacementQuestion> buildPlacementTest({Random? random}) {
     final pool =
         placementQuestionBank.where((q) => q.level == level).toList()
           ..shuffle(rng);
-    attempt.addAll(
-      pool.take(mcqCount).map((q) => q.shuffledOptions(rng)),
-    );
+    final levelQuestions = pool
+        .take(mcqCount)
+        .map((q) => q.shuffledOptions(rng))
+        .toList();
 
     // كلمات المستوى لأسئلة الكتابة والاستماع (من غير تكرار)
     final words = wordsForLevel(level)..shuffle(rng);
     var wordIndex = 0;
     WordEntry nextWord() => words[wordIndex++ % words.length];
 
-    attempt.add(typeWordQuestion(nextWord()));
+    // سؤال الكتابة تاني سؤال في كل مستوى (بعد أول اختيار) للتنويع بدري
+    levelQuestions.insert(1, typeWordQuestion(nextWord()));
     if (hasListen) {
-      attempt.add(listenQuestion(nextWord(), wordsForLevel(level), rng));
+      levelQuestions
+          .add(listenQuestion(nextWord(), wordsForLevel(level), rng));
     }
+    attempt.addAll(levelQuestions);
   }
   return attempt;
 }
