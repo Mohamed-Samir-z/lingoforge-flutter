@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
 import '../data/word_bank.dart';
 import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
@@ -139,7 +140,9 @@ class _HangmanScreenState extends State<HangmanScreen> {
           const SizedBox(height: 24),
           if (_finished)
             Card(
-              color: _won ? Colors.green.shade50 : Colors.red.shade50,
+              color: _won
+                  ? theme.feedback.successContainer
+                  : theme.colorScheme.errorContainer,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -150,8 +153,8 @@ class _HangmanScreenState extends State<HangmanScreen> {
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: _won
-                            ? Colors.green.shade800
-                            : Colors.red.shade800,
+                            ? theme.feedback.onSuccessContainer
+                            : theme.colorScheme.onErrorContainer,
                       ),
                     ),
                     if (!_won) ...[
@@ -193,8 +196,8 @@ class _HangmanScreenState extends State<HangmanScreen> {
                         padding: EdgeInsets.zero,
                         backgroundColor: used
                             ? (inWord
-                                ? Colors.green.shade200
-                                : Colors.red.shade200)
+                                ? theme.feedback.successContainer
+                                : theme.colorScheme.errorContainer)
                             : null,
                       ),
                       child: Text(letter.toUpperCase(),
