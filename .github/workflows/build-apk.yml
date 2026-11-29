@@ -25,11 +25,32 @@ jobs:
           flutter-version: "3.24.5"
           cache: true
 
+      # مجلدات المنصات (android/web) غير محفوظة في الريبو — بنولّدها هنا
       - name: Generate platform scaffolding
         run: flutter create --platforms=android,web --project-name lingoforge_flutter .
 
+      - name: Patch AndroidManifest (mic permission + speech service)
+        run: |
+          python3 - <<'PYEOF'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          x = open(p).read()
+          if 'RECORD_AUDIO' not in x:
+              x = x.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application', 1)
+          if 'RecognitionService' not in x:
+              queries = '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'
+              x = x.replace('</manifest>', queries + '</manifest>', 1)
+          open(p, 'w').write(x)
+          print('AndroidManifest patched')
+          PYEOF
+
       - name: Get dependencies
         run: flutter pub get
+
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons
+
+      - name: Run tests
+        run: flutter test
 
       - name: Analyze
         run: flutter analyze
