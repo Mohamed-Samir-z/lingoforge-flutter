@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
 import '../data/word_bank.dart';
 import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
@@ -10,6 +11,7 @@ import '../services/dictionary_service.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
+import '../widgets/mascot_reaction.dart';
 
 /// لعبة "خمّن الكلمة": بنعرض وصف/تلميح لكلمة من بنك الكلمات
 /// (عند مستوى المستخدم أو أقل) من غير ما نقولها، مع تلميح تصنيف
@@ -49,6 +51,12 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
   bool _gameOver = false;
   String? _audioUrl;
 
+  // رقم طلب صوت متزايد — نتائج الطلبات القديمة بتتجاهل
+  int _audioToken = 0;
+
+  // كلمات ظهرت في الجلسة دي — مبتتكررش قبل ما المجموعة تخلص
+  final Set<String> _shownWords = {};
+
   String get _level => widget.progress.level ?? 'A1';
 
   @override
@@ -65,7 +73,15 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
 
   void _newRound() {
     final pool = wordsUpToLevel(_level);
-    _entry = pool[_random.nextInt(pool.length)];
+    var fresh = pool.where((e) => !_shownWords.contains(e.word)).toList();
+    if (fresh.isEmpty) {
+      // المجموعة خلصت: نبدأ دورة جديدة (من غير تكرار فوري لنفس الكلمة)
+      _shownWords.clear();
+      fresh = pool.where((e) => e.word != _entry.word).toList();
+      if (fresh.isEmpty) fresh = pool;
+    }
+    _entry = fresh[_random.nextInt(fresh.length)];
+    _shownWords.add(_entry.word);
     final others = pool.where((e) => e.word != _entry.word).toList()
       ..shuffle(_random);
     _options = ([_entry, ...others.take(3)]..shuffle(_random));
@@ -78,9 +94,11 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
   }
 
   Future<void> _fetchAudio() async {
+    final token = ++_audioToken;
+    final word = _entry.word;
     try {
-      final result = await widget.dictService.lookup(_entry.word);
-      if (!mounted) return;
+      final result = await widget.dictService.lookup(word);
+      if (!mounted || token != _audioToken || _entry.word != word) return;
       setState(() => _audioUrl = result?.audioUrl);
     } catch (_) {}
   }
@@ -122,6 +140,7 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
       _score = 0;
       _lives = 3;
       _gameOver = false;
+      _shownWords.clear();
       _newRound();
     });
   }
@@ -252,26 +271,39 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
 
   Widget _answerReveal(BuildContext context) {
     final s = LanguageScope.of(context).strings;
-    return Card(
-      color: _wasCorrect ? Colors.green.shade50 : Colors.red.shade50,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            // لينجو بيفرح مع الإجابة الصح
-            LingoMascot(
-              mood: _wasCorrect ? MascotMood.happy : MascotMood.normal,
-              size: 64,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _wasCorrect ? s.correctMsg : s.wrongMsg(_entry.word),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: _wasCorrect ? Colors.green.shade800 : Colors.red.shade800,
+    final theme = Theme.of(context);
+    final bg = _wasCorrect
+        ? theme.feedback.successContainer
+        : theme.colorScheme.errorContainer;
+    final fg = _wasCorrect
+        ? theme.feedback.onSuccessContainer
+        : theme.colorScheme.onErrorContainer;
+    // الكارت بيظهر بنطّة صغيرة، ولينجو بيتفاعل مع النتيجة
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.85, end: 1),
+      duration: const Duration(milliseconds: 250),
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: Card(
+        color: bg,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              MascotReaction(
+                mood: _wasCorrect ? MascotMood.happy : MascotMood.sad,
+                trigger: _round,
+                size: 64,
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                _wasCorrect ? s.correctMsg : s.wrongMsg(_entry.word),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: fg,
+                ),
+              ),
             const SizedBox(height: 8),
             Directionality(
               textDirection: TextDirection.ltr,
@@ -294,12 +326,13 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
               onPressed: () =>
                   widget.ttsService.pronounce(_entry.word, audioUrl: _audioUrl),
             ),
-            if (!_gameOver)
-              FilledButton(
-                onPressed: _next,
-                child: Text(s.nextRound),
-              ),
-          ],
+              if (!_gameOver)
+                FilledButton(
+                  onPressed: _next,
+                  child: Text(s.nextRound),
+                ),
+            ],
+          ),
         ),
       ),
     );
