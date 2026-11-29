@@ -9,6 +9,8 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../services/sound_service.dart';
+
 import '../widgets/mascot.dart';
 import '../widgets/mascot_reaction.dart';
 
@@ -103,6 +105,11 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
     final correct = built.toLowerCase() == _word.toLowerCase();
     setState(() => _feedbackCorrect = correct);
     if (correct) {
+      SoundService.instance.correct();
+    } else {
+      SoundService.instance.wrong();
+    }
+    if (correct) {
       _score += 10;
       await widget.progress.markLearned(_entry.word);
       await widget.progress.addReward(xpGain: 10, pointsGain: 5);
@@ -115,6 +122,7 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
     if (_round >= _totalRounds) {
       widget.progress.recordBestScore('scramble', _score);
       setState(() => _finished = true);
+      SoundService.instance.win();
     } else {
       setState(() {
         _round++;

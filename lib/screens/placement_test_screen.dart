@@ -10,6 +10,8 @@ import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../services/sound_service.dart';
+import '../widgets/motion.dart';
 import '../widgets/confetti.dart';
 import '../widgets/mascot.dart';
 import '../widgets/mascot_reaction.dart';
@@ -97,6 +99,11 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
     if (_feedbackCorrect != null || _exited) return;
     _results.add(correct);
     setState(() => _feedbackCorrect = correct);
+    if (correct) {
+      SoundService.instance.correct();
+    } else {
+      SoundService.instance.wrong();
+    }
     // نسيب التغذية الراجعة ورد فعل لينجو يظهروا لحظة قبل ما نكمل
     await Future.delayed(const Duration(milliseconds: 1100));
     if (!mounted || _exited) return;
@@ -118,6 +125,7 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
         _feedbackCorrect = null;
         _finalLevel = level;
       });
+      SoundService.instance.levelUp();
     }
   }
 
@@ -240,7 +248,24 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        ..._questionBody(context, q, feedback),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.06, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+          child: Column(
+            key: ValueKey(_index),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _questionBody(context, q, feedback),
+          ),
+        ),
         const SizedBox(height: 4),
         // بانر التغذية الراجعة بيظهر وبيختفي بحركة خفيفة
         SizedBox(
@@ -389,13 +414,20 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
         color: bg,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(
-        correct ? s.correctMsg : s.wrongFeedback,
-        style: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.bold,
-          color: fg,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FeedbackBadge(correct: correct),
+          const SizedBox(width: 8),
+          Text(
+            correct ? s.correctMsg : s.wrongFeedback,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: fg,
+            ),
+          ),
+        ],
       ),
     );
   }

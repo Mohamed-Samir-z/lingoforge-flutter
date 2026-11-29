@@ -9,6 +9,8 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../services/sound_service.dart';
+
 import '../widgets/hangman_figure.dart';
 
 /// لعبة الرجل المشنوق (Hangman) — منقولة من نسخة الويب:
@@ -73,6 +75,11 @@ class _HangmanScreenState extends State<HangmanScreen> {
         _mistakes++;
       }
     });
+    if (_entry.word.contains(letter)) {
+      SoundService.instance.pop();
+    } else {
+      SoundService.instance.wrong();
+    }
     final allRevealed =
         _entry.word.split('').every((ch) => _guessed.contains(ch));
     if (allRevealed) {
@@ -80,6 +87,7 @@ class _HangmanScreenState extends State<HangmanScreen> {
         _finished = true;
         _won = true;
       });
+      SoundService.instance.win();
       await widget.progress.markLearned(_entry.word);
       await widget.progress.addReward(xpGain: 15, pointsGain: 7);
       await widget.progress.recordBestScore(
@@ -91,6 +99,7 @@ class _HangmanScreenState extends State<HangmanScreen> {
         _finished = true;
         _won = false;
       });
+      SoundService.instance.lose();
       widget.ttsService.pronounce(_entry.word);
     }
   }

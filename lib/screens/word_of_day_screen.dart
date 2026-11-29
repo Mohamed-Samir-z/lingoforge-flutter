@@ -13,6 +13,8 @@ import '../services/dictionary_service.dart';
 import '../services/tts_service.dart';
 import '../utils/pronunciation.dart';
 import '../widgets/app_background.dart';
+import '../services/sound_service.dart';
+
 import '../widgets/mascot.dart';
 import '../widgets/mascot_reaction.dart';
 
@@ -188,6 +190,11 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
       _pronAttempts++;
       _pronNote = null;
     });
+    if (correct) {
+      SoundService.instance.correct();
+    } else {
+      SoundService.instance.wrong();
+    }
     // النطق الصح بيعلّم الكلمة ويدي XP صغيرة — مرة واحدة لكل
     // كلمة في الجلسة (اختيار المستخدم: الإجابة الصح = اتعلمت)
     if (correct && !_pronAwarded.contains(_entry.word)) {
@@ -204,6 +211,7 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
     if (!already) {
       await widget.progress.markLearned(_entry.word);
       await widget.progress.addReward(xpGain: 5, pointsGain: 2);
+      SoundService.instance.pop();
       widget.onProgressChanged();
       if (mounted) setState(() {});
     }

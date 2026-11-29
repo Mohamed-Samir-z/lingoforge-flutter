@@ -9,6 +9,8 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../services/sound_service.dart';
+
 import '../widgets/confetti.dart';
 import '../widgets/mascot.dart';
 
@@ -94,6 +96,11 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
       _selected = i;
       if (i == q.correctIndex) _correct++;
     });
+    if (i == q.correctIndex) {
+      SoundService.instance.correct();
+    } else {
+      SoundService.instance.wrong();
+    }
     widget.ttsService.pronounce(q.entry.word);
   }
 
@@ -115,6 +122,11 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
       widget.onProgressChanged();
     }
     setState(() => _finished = true);
+    if (_correct == _questions.length) {
+      SoundService.instance.levelUp();
+    } else {
+      SoundService.instance.win();
+    }
   }
 
   @override

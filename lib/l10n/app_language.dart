@@ -347,6 +347,10 @@ class AppStrings {
   String get reminderOn =>
       _p('We will remind you every day at 7 PM', 'هنفكّرك كل يوم الساعة ٧ بالليل');
   String get reminderOff => _p('Reminder is off', 'التذكير مقفول');
+  String get soundEffects => _p('Sound effects', 'المؤثرات الصوتية');
+  String get soundEffectsOn => _p(
+      'Sounds play for answers, games and wins', 'الأصوات شغالة للإجابات والألعاب والفوز');
+  String get soundEffectsOff => _p('Sounds are off', 'الأصوات مقفولة');
   String get reminderNotifTitle => _p('Time to learn! 🦉', 'وقت التعلّم! 🦉');
   String get reminderNotifBody => _p(
       'A few minutes with LingoForge keeps your streak alive.',

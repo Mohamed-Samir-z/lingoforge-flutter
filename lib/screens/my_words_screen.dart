@@ -8,6 +8,8 @@ import '../models/word_entry.dart';
 import '../services/srs_store.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../services/sound_service.dart';
+
 import '../widgets/confetti.dart';
 import '../widgets/mascot.dart';
 
@@ -208,6 +210,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final entry = _entry;
     if (entry == null) return;
     await widget.srs.review(entry.word, remembered);
+    if (remembered) {
+      SoundService.instance.pop();
+    } else {
+      SoundService.instance.wrong();
+    }
     setState(() {
       if (remembered) _remembered++;
       _index++;

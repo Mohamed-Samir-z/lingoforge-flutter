@@ -6,10 +6,12 @@ import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
 import '../services/dictionary_service.dart';
 import '../services/notification_service.dart';
+import '../services/sound_service.dart';
 import '../services/srs_store.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
+import '../widgets/motion.dart';
 import 'daily_challenge_screen.dart';
 import 'dictionary_screen.dart';
 import 'guess_game_screen.dart';
@@ -79,12 +81,16 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _levelCard(context, level),
+            EntranceFade(child: _levelCard(context, level)),
             const SizedBox(height: 16),
-            _todayWordCard(context, level),
+            EntranceFade(
+                delay: const Duration(milliseconds: 90),
+                child: _todayWordCard(context, level)),
             if (dueCount > 0) ...[
               const SizedBox(height: 12),
-              _reviewBanner(context, dueCount),
+              EntranceFade(
+                  delay: const Duration(milliseconds: 140),
+                  child: _reviewBanner(context, dueCount)),
             ],
             const SizedBox(height: 20),
             _sectionTitle(context, s.learnSection),
@@ -228,6 +234,8 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
             const _ReminderTile(),
             const SizedBox(height: 12),
+            const _SoundTile(),
+            const SizedBox(height: 12),
             Text(
               s.learnedCount(progress.learnedWords.length),
               textAlign: TextAlign.center,
@@ -281,7 +289,8 @@ class HomeScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                const LingoMascot(mood: MascotMood.sleepy, size: 62),
+                const FloatingMascot(
+                    child: LingoMascot(mood: MascotMood.sleepy, size: 62)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -462,6 +471,45 @@ class HomeScreen extends StatelessWidget {
           size: 16,
         ),
         onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// مفتاح المؤثرات الصوتية — حالة محلية مستقلة.
+class _SoundTile extends StatefulWidget {
+  const _SoundTile();
+
+  @override
+  State<_SoundTile> createState() => _SoundTileState();
+}
+
+class _SoundTileState extends State<_SoundTile> {
+  bool _on = SoundService.instance.enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    SoundService.instance.loadPref().then((_) {
+      if (mounted) setState(() => _on = SoundService.instance.enabled);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = LanguageScope.of(context).strings;
+    return Card(
+      child: SwitchListTile(
+        secondary: Icon(Icons.music_note,
+            color: Theme.of(context).colorScheme.primary),
+        title: Text(s.soundEffects,
+            style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(_on ? s.soundEffectsOn : s.soundEffectsOff),
+        value: _on,
+        onChanged: (v) {
+          setState(() => _on = v);
+          SoundService.instance.setEnabled(v);
+        },
       ),
     );
   }

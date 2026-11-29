@@ -8,6 +8,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/placement_test_screen.dart';
 import 'widgets/mascot.dart';
 import 'services/dictionary_service.dart';
+import 'services/sound_service.dart';
 import 'services/srs_store.dart';
 import 'services/tts_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -144,6 +145,7 @@ class _RootScreenState extends State<RootScreen> {
     setState(() => _loadFailed = false);
     try {
       final p = await UserProgress.load();
+      await SoundService.instance.loadPref();
       final srs = await SrsStore.load();
       await srs.syncWithLearned(p.learnedWords);
       final prefs = await SharedPreferences.getInstance();

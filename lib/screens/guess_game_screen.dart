@@ -10,6 +10,8 @@ import '../models/word_entry.dart';
 import '../services/dictionary_service.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../services/sound_service.dart';
+
 import '../widgets/mascot.dart';
 import '../widgets/mascot_reaction.dart';
 
@@ -121,10 +123,16 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
       await widget.progress.addReward(xpGain: 10, pointsGain: 5);
       widget.onProgressChanged();
     }
+    if (correct) {
+      SoundService.instance.correct();
+    } else {
+      SoundService.instance.wrong();
+    }
     widget.ttsService.pronounce(_entry.word, audioUrl: _audioUrl);
     if (!correct && _lives <= 0) {
       await widget.progress.recordBestScore('guess', _score);
       setState(() => _gameOver = true);
+      SoundService.instance.lose();
     }
   }
 

@@ -9,6 +9,8 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../services/sound_service.dart';
+
 import '../widgets/mascot.dart';
 import '../widgets/mascot_reaction.dart';
 
@@ -104,6 +106,11 @@ class _MeaningMatchScreenState extends State<MeaningMatchScreen> {
       }
     });
     if (correct) {
+      SoundService.instance.correct();
+    } else {
+      SoundService.instance.wrong();
+    }
+    if (correct) {
       await widget.progress.markLearned(_entry.word);
       await widget.progress.addReward(xpGain: 10, pointsGain: 5);
       widget.onProgressChanged();
@@ -115,6 +122,7 @@ class _MeaningMatchScreenState extends State<MeaningMatchScreen> {
     if (_round >= _totalRounds) {
       widget.progress.recordBestScore('meaning', _score);
       setState(() => _finished = true);
+      SoundService.instance.win();
     } else {
       setState(() {
         _round++;
