@@ -61,11 +61,10 @@ jobs:
       # توقيع ثابت بمفتاح الإصدار الخاص بنا (Secrets) عشان التحديثات تتثبت فوق بعضها
       - name: Sign APK with release key
         env:
-          KEYSTORE_B64_1: ${{ secrets.KEYSTORE_B64_1 }}
-          KEYSTORE_B64_2: ${{ secrets.KEYSTORE_B64_2 }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          echo -n "$KEYSTORE_B64_1$KEYSTORE_B64_2" | base64 -d > /tmp/lingoforge-release.jks
+          echo -n "$KEYSTORE_B64" | base64 -d > /tmp/lingoforge-release.jks
           APK=build/app/outputs/flutter-apk/app-release.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           "$BT/zipalign" -f -p 4 "$APK" /tmp/aligned.apk
