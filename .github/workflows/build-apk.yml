@@ -48,6 +48,22 @@ jobs:
           print('AndroidManifest patched')
           PYEOF
 
+      - name: Add home-screen widget
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/example/lingoforge_flutter android/app/src/main/res/layout android/app/src/main/res/xml
+          cp ci/widget/TodaysWordWidget.kt android/app/src/main/kotlin/com/example/lingoforge_flutter/
+          cp ci/widget/todays_word_widget.xml android/app/src/main/res/layout/
+          cp ci/widget/todays_word_widget_info.xml android/app/src/main/res/xml/
+          python3 - <<'PYEOF'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          x = open(p).read()
+          if 'TodaysWordWidget' not in x:
+              receiver = '        <receiver android:exported="false" android:name=".TodaysWordWidget">\n            <intent-filter>\n                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n            </intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/todays_word_widget_info" />\n        </receiver>\n'
+              x = x.replace('</application>', receiver + '    </application>', 1)
+          open(p, 'w').write(x)
+          print('widget added')
+          PYEOF
+
       - name: Patch gradle (desugaring for notifications)
         run: |
           python3 - <<'PYEOF'
@@ -84,24 +100,26 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APKs (split per ABI)
+        run: flutter build apk --release --split-per-abi
 
       # توقيع ثابت بمفتاح الإصدار الخاص بنا (Secrets) عشان التحديثات تتثبت فوق بعضها
-      - name: Sign APK with release key
+      - name: Sign APKs with release key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           echo -n "$KEYSTORE_B64" | base64 -d > /tmp/lingoforge-release.jks
-          APK=build/app/outputs/flutter-apk/app-release.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          "$BT/zipalign" -f -p 4 "$APK" /tmp/aligned.apk
-          "$BT/apksigner" sign --ks /tmp/lingoforge-release.jks --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out build/app/outputs/flutter-apk/app-release-signed.apk /tmp/aligned.apk
-          "$BT/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release-signed.apk | head -5
+          for APK in build/app/outputs/flutter-apk/app-*-release.apk; do
+            OUT="${APK%.apk}-signed.apk"
+            "$BT/zipalign" -f -p 4 "$APK" /tmp/aligned.apk
+            "$BT/apksigner" sign --ks /tmp/lingoforge-release.jks --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$OUT" /tmp/aligned.apk
+            "$BT/apksigner" verify --print-certs "$OUT" | head -3
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: lingoforge-release-apk
-          path: build/app/outputs/flutter-apk/app-release-signed.apk
+          path: build/app/outputs/flutter-apk/*-signed.apk
