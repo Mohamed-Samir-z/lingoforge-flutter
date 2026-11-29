@@ -8,11 +8,14 @@
 
 ## Features | المميزات
 
-- **Placement test (اختبار تحديد مستوى):** 18 questions (vocabulary + grammar), easy → hard, shown on first launch. Your CEFR level (A1–C1) is detected automatically, saved on the device, and can be retaken any time.
-- **Word at Your Level (كلمة على مستواك):** a random word from the built-in bank **at exactly your level** — tap the card to reveal a simple English definition, the Arabic meaning, an example sentence, and hear the pronunciation.
+- **Placement test (اختبار تحديد مستوى):** 18 questions sampled at random each attempt from a 40-question bank, with **mixed question types** — multiple choice, type-the-word, and listen-and-choose (on-device TTS) — easy → hard. Mandatory on first launch; when retaken from the home screen it can be **cancelled** without changing your saved level. Your CEFR level (A1–C1) is detected automatically and saved on the device, and the result screen includes a **review of the questions you got wrong** with the correct answers. Options are shuffled every attempt.
+- **Word at Your Level (كلمة على مستواك):** a random word from the built-in bank **at exactly your level** — tap the card to reveal a simple English definition, the Arabic meaning, an example sentence, and hear the pronunciation. Includes **pronunciation practice**: tap "Say it yourself", speak the word, and on-device speech recognition checks you (a correct pronunciation marks the word learned and earns XP).
 - **Guess the Word (خمّن الكلمة):** read a description/clue and guess the word — with a category hint (person / place / job / animal…), a letter-count hint, 4-option mode or type-the-answer mode, rounds, lives, score and XP.
-- **Dictionary (القاموس):** look up any English word — phonetics, real recorded pronunciation, definitions and examples, related words, and a best-effort Arabic translation.
+- **Word Scramble (رتّب الحروف):** unscramble the shuffled letters of a word at your level by tapping letter chips in order, with the Arabic meaning as a hint — 10 rounds, score and XP.
+- **Meaning Match (المعنى الصح):** see an English word and pick its correct Arabic meaning from 4 options — 10 rounds with streak tracking, score and XP.
+- **Dictionary (القاموس):** look up any English word — phonetics, real recorded pronunciation, definitions and examples, related words, and a best-effort Arabic translation. If the lookup fails and the word is in the built-in bank, the local entry is shown instead (offline fallback).
 - **Hangman (الرجل المشنوق):** the classic game from the web version, played with words at your level, with an Arabic-meaning hint.
+- **Dark & light mode:** a theme toggle on the home screen cycles light → dark → system, persisted on the device; the whole UI (including game feedback colors) adapts.
 - **Progress:** XP, points, day streak, and learned words — all saved locally with `shared_preferences`. No account, no server.
 - **Built-in word bank:** 200+ words (40+ per CEFR level A1–C1), each with a simple English definition, Arabic meaning, example sentence, category, and two guessing-game clues. The core experience works **fully offline**.
 
@@ -22,7 +25,7 @@ The web version had a heavy animated canvas dragon background — it looked cool
 
 Instead, LingoForge has its own original lightweight mascot: **Lingo the owl** 🦉 (`lib/widgets/mascot.dart`), drawn with simple vector shapes via `CustomPainter`. Its only animations are a subtle idle bob and an occasional blink, driven by a single `AnimationController` inside the mascot widget and wrapped in a `RepaintBoundary` — no full-screen animations, no particle systems, no constant repaints anywhere. Screens use a static gradient background instead.
 
-Lingo reacts to what happens with instant mood changes (`MascotMood`): **sleepy** on the home screen, **happy** when you answer correctly or learn a word, **celebrating** on your placement-test result and game-over screen, and **normal** the rest of the time. You'll find him on the home header, the test result, the word card, and the guessing-game feedback.
+Lingo reacts to what happens with instant mood changes (`MascotMood`): **sleepy** on the home screen, **happy** when you answer correctly or learn a word, **celebrating** on your placement-test result and game-over screen, **sad** (with a little shake) when an answer is wrong, and **normal** the rest of the time. Reactions are short, local bounce/shake animations (~300 ms) in a small wrapper widget — nothing runs continuously. You'll find him on the home header, the test, the word card, and the games' feedback.
 
 ## Bilingual UI | واجهة بلغتين
 
@@ -59,20 +62,25 @@ flutter run
 
 ## Building the APK
 
-The GitHub Action in `.github/workflows/build-apk.yml` runs on every push to `main`: it generates the Android/web scaffolding with `flutter create`, runs `flutter analyze`, builds a release APK, and uploads it as a workflow artifact named `lingoforge-release-apk`.
+The GitHub Action in `.github/workflows/build-apk.yml` runs on every push to `main`: it generates the Android/web scaffolding with `flutter create`, patches the generated `AndroidManifest.xml` (microphone permission + speech-recognition service query, needed for pronunciation practice), installs dependencies, **generates the launcher icons** from `assets/icon/icon.png` (`dart run flutter_launcher_icons`), runs `flutter test` and `flutter analyze`, builds a release APK, and uploads it as a workflow artifact named `lingoforge-release-apk`.
 
 ## Project structure
 
 ```
 lib/
-  main.dart                  app entry, theme, root navigation, UI direction
+  main.dart                  app entry, themes, root navigation, UI direction
+  app_theme.dart             theme controller (light/dark/system, persisted)
+                             + semantic feedback colors
   l10n/app_language.dart     bilingual UI layer (EN default, AR + RTL, persisted)
   models/                    WordEntry, UserProgress (shared_preferences)
   data/word_bank.dart        200+ level-tagged words with Arabic meanings & clues
-  data/placement_test.dart   18-question placement test + scoring
+  data/placement_test.dart   40-question bank; randomized mixed-type attempts
+                             (choice / type-the-word / listen) + scoring
   services/                  dictionary/Datamuse/translation service, TTS + audio
+  utils/pronunciation.dart   pure speech-text matching for pronunciation practice
   widgets/                   Lingo the owl mascot (cheap bob + blink only),
-                             static gradient background
-  screens/                   home, placement test, word of day, guess game,
-                             dictionary, hangman
+                             mascot reactions, static gradient background
+  screens/                   home, placement test, word of day (+ pronunciation
+                             practice), guess game, word scramble, meaning
+                             match, dictionary, hangman
 ```
