@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
 import '../data/word_bank.dart';
 import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
@@ -10,6 +11,8 @@ import '../widgets/mascot.dart';
 import 'dictionary_screen.dart';
 import 'guess_game_screen.dart';
 import 'hangman_screen.dart';
+import 'meaning_match_screen.dart';
+import 'scramble_game_screen.dart';
 import 'word_of_day_screen.dart';
 
 /// الشاشة الرئيسية: مستوى المستخدم ونقاطه وأيام التزامه،
@@ -39,6 +42,12 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text('${s.appName} 🔥'),
         actions: [
+          // زر تبديل المظهر (فاتح / غامق / حسب الجهاز)
+          IconButton(
+            icon: Icon(ThemeScope.of(context).icon),
+            tooltip: s.themeToggleTooltip,
+            onPressed: () => ThemeScope.of(context).cycle(),
+          ),
           // زر تبديل لغة الواجهة (إنجليزي ⇄ عربي)
           TextButton(
             onPressed: () => lang.toggle(),
@@ -121,6 +130,34 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
+          _featureButton(
+            context,
+            icon: Icons.shuffle,
+            title: s.scrambleTitle,
+            subtitle: s.scrambleSubtitle,
+            onTap: () => _open(
+              context,
+              WordScrambleScreen(
+                progress: progress,
+                ttsService: ttsService,
+                onProgressChanged: onProgressChanged,
+              ),
+            ),
+          ),
+          _featureButton(
+            context,
+            icon: Icons.translate,
+            title: s.meaningMatchTitle,
+            subtitle: s.meaningMatchSubtitle,
+            onTap: () => _open(
+              context,
+              MeaningMatchScreen(
+                progress: progress,
+                ttsService: ttsService,
+                onProgressChanged: onProgressChanged,
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
             Text(
               s.learnedCount(progress.learnedWords.length),
@@ -183,6 +220,19 @@ class HomeScreen extends StatelessWidget {
                     '${progress.streak}'),
               ],
             ),
+            const SizedBox(height: 14),
+            // تقدّم الـ XP لأقرب ١٠٠ — بيتحرك بنعومة مع كل مكافأة
+            Text(s.xpProgress, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 6),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: (progress.xp % 100) / 100),
+              duration: const Duration(milliseconds: 500),
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                borderRadius: BorderRadius.circular(8),
+                minHeight: 8,
+              ),
+            ),
           ],
         ),
       ),
@@ -215,7 +265,13 @@ class HomeScreen extends StatelessWidget {
             size: 32, color: Theme.of(context).colorScheme.primary),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        // سهم «قدّام» بيتبع اتجاه الواجهة: في العربي (RTL) بيشاور شمال
+        trailing: Icon(
+          LanguageScope.of(context).isArabic
+              ? Icons.arrow_back_ios
+              : Icons.arrow_forward_ios,
+          size: 16,
+        ),
         onTap: onTap,
       ),
     );
