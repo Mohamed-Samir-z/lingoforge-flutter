@@ -1,92 +1,118 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
 import 'l10n/app_language.dart';
 import 'models/user_progress.dart';
 import 'screens/home_screen.dart';
 import 'screens/placement_test_screen.dart';
+import 'widgets/mascot.dart';
 import 'services/dictionary_service.dart';
 import 'services/tts_service.dart';
 
-void main() {
-  runApp(const LingoForgeApp());
+/// بنحمّل تفضيلات اللغة والمظهر قبل runApp، عشان اختيار محفوظ
+/// (عربي/غامق) ميعملش وميض إنجليزي/فاتح في أول فريم.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final language = LanguageController();
+  final theme = ThemeController();
+  await Future.wait([language.load(), theme.load()]);
+  runApp(LingoForgeApp(language: language, theme: theme));
 }
 
 class LingoForgeApp extends StatefulWidget {
-  const LingoForgeApp({super.key});
+  final LanguageController language;
+  final ThemeController theme;
+
+  const LingoForgeApp({
+    super.key,
+    required this.language,
+    required this.theme,
+  });
 
   @override
   State<LingoForgeApp> createState() => _LingoForgeAppState();
 }
 
 class _LingoForgeAppState extends State<LingoForgeApp> {
-  final LanguageController _language = LanguageController();
-
-  @override
-  void initState() {
-    super.initState();
-    _language.load();
-  }
+  late final LanguageController _language = widget.language;
+  late final ThemeController _theme = widget.theme;
 
   @override
   void dispose() {
     _language.dispose();
+    _theme.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
+  ThemeData _buildTheme(Brightness brightness) {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
         seedColor: const Color(0xFF1565C0),
-        brightness: Brightness.light,
+        brightness: brightness,
       ),
     );
-    return LanguageScope(
-      controller: _language,
-      child: AnimatedBuilder(
-        animation: _language,
-        builder: (context, _) {
-          return MaterialApp(
-            title: 'LingoForge',
-            debugShowCheckedModeBanner: false,
-            theme: base.copyWith(
-              appBarTheme: const AppBarTheme(centerTitle: true),
-              cardTheme: CardTheme(
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              filledButtonTheme: FilledButtonThemeData(
-                style: FilledButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-            // اتجاه الواجهة بيتبع لغة الواجهة: عربي = RTL، إنجليزي = LTR.
-            // محتوى التعلّم (الكلمات والأسئلة) بيتلبس اتجاهه جوه شاشاته.
-            builder: (context, child) {
-              return Directionality(
-                textDirection:
-                    _language.isArabic ? TextDirection.rtl : TextDirection.ltr,
-                child: child ?? const SizedBox.shrink(),
-              );
-            },
-            home: const RootScreen(),
-          );
-        },
+    return base.copyWith(
+      extensions: <ThemeExtension<dynamic>>[
+        brightness == Brightness.dark
+            ? FeedbackColors.dark
+            : FeedbackColors.light,
+      ],
+      appBarTheme: const AppBarTheme(centerTitle: true),
+      cardTheme: CardTheme(
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ThemeScope(
+      controller: _theme,
+      child: LanguageScope(
+        controller: _language,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_language, _theme]),
+          builder: (context, _) {
+            return MaterialApp(
+              title: 'LingoForge',
+              debugShowCheckedModeBanner: false,
+              theme: _buildTheme(Brightness.light),
+              darkTheme: _buildTheme(Brightness.dark),
+              themeMode: _theme.mode,
+              // اتجاه الواجهة بيتبع لغة الواجهة: عربي = RTL، إنجليزي = LTR.
+              // محتوى التعلّم (الكلمات والأسئلة) بيتلبس اتجاهه جوه شاشاته.
+              builder: (context, child) {
+                return Directionality(
+                  textDirection: _language.isArabic
+                      ? TextDirection.rtl
+                      : TextDirection.ltr,
+                  child: child ?? const SizedBox.shrink(),
+                );
+              },
+              home: const RootScreen(),
+            );
+          },
+        ),
       ),
     );
   }
 }
 
 /// الشاشة الجذر: بتحمّل تقدّم المستخدم، ولو لسه معملش اختبار
-/// تحديد المستوى بتوديه للاختبار الأول، وبعدين للرئيسية.
+/// تحديد المستوى بتوديه للاختبار الأول (إجباري، من غير إلغاء)،
+/// وبعدين للرئيسية. إعادة الاختبار من الرئيسية اختيارية وليها إلغاء.
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});
 
@@ -99,6 +125,8 @@ class _RootScreenState extends State<RootScreen> {
   final TtsService _ttsService = TtsService();
   UserProgress? _progress;
   bool _showPlacement = false;
+  bool _placementIsRetake = false;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -107,12 +135,19 @@ class _RootScreenState extends State<RootScreen> {
   }
 
   Future<void> _load() async {
-    final p = await UserProgress.load();
-    if (!mounted) return;
-    setState(() {
-      _progress = p;
-      _showPlacement = p.level == null;
-    });
+    setState(() => _loadFailed = false);
+    try {
+      final p = await UserProgress.load();
+      if (!mounted) return;
+      setState(() {
+        _progress = p;
+        _showPlacement = p.level == null;
+        _placementIsRetake = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadFailed = true);
+    }
   }
 
   void _refresh() {
@@ -128,6 +163,30 @@ class _RootScreenState extends State<RootScreen> {
   @override
   Widget build(BuildContext context) {
     final progress = _progress;
+    if (_loadFailed) {
+      final s = LanguageScope.of(context).strings;
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const LingoMascot(mood: MascotMood.sad, size: 90),
+                const SizedBox(height: 16),
+                Text(s.loadError, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(s.retry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (progress == null) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -136,7 +195,13 @@ class _RootScreenState extends State<RootScreen> {
     if (_showPlacement) {
       return PlacementTestScreen(
         progress: progress,
+        ttsService: _ttsService,
+        isRetake: _placementIsRetake,
         onFinished: () {
+          setState(() => _showPlacement = false);
+        },
+        onCancel: () {
+          // إلغاء الإعادة: بنرجع للرئيسية والمستوى المحفوظ زي ما هو
           setState(() => _showPlacement = false);
         },
       );
@@ -146,7 +211,10 @@ class _RootScreenState extends State<RootScreen> {
       dictService: _dictService,
       ttsService: _ttsService,
       onProgressChanged: _refresh,
-      onRetakePlacement: () => setState(() => _showPlacement = true),
+      onRetakePlacement: () => setState(() {
+        _placementIsRetake = true;
+        _showPlacement = true;
+      }),
     );
   }
 }
