@@ -1,12 +1,18 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:lingoforge_flutter/app_theme.dart';
 import 'package:lingoforge_flutter/data/placement_test.dart';
 import 'package:lingoforge_flutter/data/word_bank.dart';
 import 'package:lingoforge_flutter/l10n/app_language.dart';
 import 'package:lingoforge_flutter/models/user_progress.dart';
+import 'package:lingoforge_flutter/models/word_entry.dart';
 import 'package:lingoforge_flutter/screens/placement_test_screen.dart';
+import 'package:lingoforge_flutter/services/tts_service.dart';
+import 'package:lingoforge_flutter/utils/pronunciation.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +28,15 @@ void main() {
     }
   });
 
+  test('placement question bank has at least 6 questions per level', () {
+    for (final level in placementLevels) {
+      final count =
+          placementQuestionBank.where((q) => q.level == level).length;
+      expect(count, greaterThanOrEqualTo(6),
+          reason: 'Level $level should have 6+ bank questions');
+    }
+  });
+
   test('placement scoring maps answers to a level', () {
     final allWrong = List<bool>.filled(placementQuestions.length, false);
     expect(scorePlacementTest(allWrong), 'A1');
@@ -29,7 +44,111 @@ void main() {
     expect(scorePlacementTest(allRight), 'C1');
   });
 
-  testWidgets('placement intro shows in English by default and switches to Arabic',
+  test('built placement attempt samples per level and keeps answers', () {
+    final attempt = buildPlacementTest(random: Random(42));
+    expect(attempt.length, 18);
+    for (final level in placementLevels) {
+      expect(attempt.where((q) => q.level == level).length,
+          placementCountPerLevel[level],
+          reason: 'Attempt should sample the fixed count for $level');
+    }
+    // خلط الاختيارات مبيضيّعش الإجابة الصح (لأسئلة الاختيار بس)
+    for (final q in attempt.where(
+        (q) => q.type == PlacementQuestionType.choice)) {
+      expect(q.options[q.correctIndex],
+          placementQuestionBank
+              .firstWhere((b) =>
+                  b.question == q.question && b.level == q.level)
+              .options[
+                  placementQuestionBank
+                      .firstWhere((b) =>
+                          b.question == q.question && b.level == q.level)
+                      .correctIndex],
+          reason: 'Correct answer text must survive option shuffling');
+    }
+    // أطراف التصحيح على محاولة مبنية عشوائيًا
+    expect(
+        scorePlacementAttempt(
+            attempt, List<bool>.filled(attempt.length, true)),
+        'C1');
+    expect(
+        scorePlacementAttempt(
+            attempt, List<bool>.filled(attempt.length, false)),
+        'A1');
+  });
+
+  test('built attempt mixes question types within the same totals', () {
+    final attempt = buildPlacementTest(random: Random(7));
+    expect(attempt.length, 18);
+    // نفس توزيع المستويات بالظبط
+    for (final level in placementLevels) {
+      expect(attempt.where((q) => q.level == level).length,
+          placementCountPerLevel[level],
+          reason: 'Level $level total must stay unchanged');
+    }
+    final typeWords =
+        attempt.where((q) => q.type == PlacementQuestionType.typeWord);
+    final listens =
+        attempt.where((q) => q.type == PlacementQuestionType.listen);
+    // سؤال كتابة لكل مستوى، واستماع في ٣ مستويات على الأقل
+    expect(typeWords.length, placementLevels.length);
+    expect(listens.length, greaterThanOrEqualTo(3));
+    for (final level in placementLevels) {
+      expect(typeWords.where((q) => q.level == level).length, 1,
+          reason: 'Exactly one typeWord question for $level');
+    }
+    // سؤال الاستماع: الاختيارات فيها الكلمة الهدف والمؤشر عليها
+    for (final q in listens) {
+      expect(q.options.length, 4);
+      expect(q.options[q.correctIndex], q.targetWord);
+      expect(q.isCorrectOption(q.correctIndex), isTrue);
+    }
+    // التصحيح بأطرافه شغال على المحاولة المخلوطة الأنواع
+    expect(
+        scorePlacementAttempt(
+            attempt, List<bool>.filled(attempt.length, true)),
+        'C1');
+    expect(
+        scorePlacementAttempt(
+            attempt, List<bool>.filled(attempt.length, false)),
+        'A1');
+  });
+
+  test('typed answer checking is case/space insensitive', () {
+    const entry = WordEntry(
+      word: 'Apple',
+      level: 'A1',
+      partOfSpeech: 'noun',
+      definitionEn: 'A round fruit.',
+      meaningAr: 'تفاحة',
+      exampleEn: 'I eat an apple.',
+      category: 'food',
+      clues: [],
+    );
+    final q = typeWordQuestion(entry);
+    expect(q.checkTyped('apple'), isTrue);
+    expect(q.checkTyped('APPLE'), isTrue);
+    expect(q.checkTyped('  Apple  '), isTrue);
+    expect(q.checkTyped('banana'), isFalse);
+    expect(q.checkTyped(''), isFalse);
+    // سؤال اختيار من متعدد مبيقبلش إجابة مكتوبة
+    expect(placementQuestions.first.checkTyped('is'), isFalse);
+  });
+
+  test('theme controller defaults to system and cycles', () async {
+    final controller = ThemeController();
+    await controller.load();
+    expect(controller.mode, ThemeMode.system);
+    await controller.cycle();
+    expect(controller.mode, ThemeMode.light);
+    await controller.cycle();
+    expect(controller.mode, ThemeMode.dark);
+    await controller.cycle();
+    expect(controller.mode, ThemeMode.system);
+  });
+
+  testWidgets(
+      'placement intro shows in English by default and switches to Arabic',
       (tester) async {
     final controller = LanguageController();
     await controller.load();
@@ -42,6 +161,7 @@ void main() {
           home: PlacementTestScreen(
             progress: UserProgress(),
             onFinished: () {},
+            ttsService: TtsService(),
           ),
         ),
       ),
@@ -51,15 +171,159 @@ void main() {
     // الواجهة إنجليزية افتراضيًا
     expect(find.text('Start the test'), findsOneWidget);
 
+    // أول مرة الاختبار إجباري: مفيش زر إلغاء
+    expect(find.byIcon(Icons.close), findsNothing);
+
     // التبديل للعربي بيقلب نصوص الواجهة
     await controller.setLanguage(AppLanguage.ar);
     await tester.pump();
     expect(find.text('ابدأ الاختبار'), findsOneWidget);
 
-    // بدء الاختبار بيعرض أول سؤال (محتواه إنجليزي دائمًا)
+    // بدء الاختبار بيعرض أول سؤال (محتواه إنجليزي دائمًا،
+    // والأسئلة بتتختار عشوائيًا من البنك فمش بنفترض سؤال بعينه)
     await tester.tap(find.text('ابدأ الاختبار'));
     await tester.pump();
     expect(find.text('سؤال 1 من 18'), findsOneWidget);
-    expect(find.text('She ___ a teacher.'), findsOneWidget);
+  });
+
+  testWidgets('retake mode shows a cancel button', (tester) async {
+    final controller = LanguageController();
+    await controller.load();
+
+    var cancelled = false;
+    await tester.pumpWidget(
+      LanguageScope(
+        controller: controller,
+        child: MaterialApp(
+          home: PlacementTestScreen(
+            progress: UserProgress(level: 'B1'),
+            onFinished: () {},
+            ttsService: TtsService(),
+            isRetake: true,
+            onCancel: () => cancelled = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byIcon(Icons.close), findsOneWidget);
+
+    // الإلغاء بيطلب تأكيد الأول
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel the test?'), findsOneWidget);
+    await tester.tap(find.text('Yes, cancel'));
+    await tester.pumpAndSettle();
+    expect(cancelled, isTrue);
+  });
+
+  testWidgets('second question of an attempt is a type-the-word question',
+      (tester) async {
+    final controller = LanguageController();
+    await controller.load();
+
+    await tester.pumpWidget(
+      LanguageScope(
+        controller: controller,
+        child: MaterialApp(
+          home: PlacementTestScreen(
+            progress: UserProgress(),
+            onFinished: () {},
+            ttsService: TtsService(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Start the test'));
+    await tester.pump();
+
+    // أول سؤال A1 اختيار من متعدد — نجاوب أي اختيار
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.byType(OutlinedButton).first);
+    await tester.pump();
+    // بنعدّي زمن التغذية الراجعة عشان نروح للسؤال اللي بعده
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump();
+
+    // السؤال التاني (A1 برضه) سؤال كتابة: حقل نص وزر تحقق
+    expect(find.text('Question 2 of 18'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Check'), findsOneWidget);
+  });
+
+  group('pronunciation matching', () {
+    test('exact and case/punctuation-insensitive matches pass', () {
+      expect(pronunciationMatches('Apple', 'apple'), isTrue);
+      expect(pronunciationMatches(' apple! ', 'Apple'), isTrue);
+      expect(pronunciationMatches('Journey.', 'journey'), isTrue);
+    });
+
+    test('target word inside a spoken phrase passes', () {
+      expect(pronunciationMatches('the word is journey', 'journey'), isTrue);
+    });
+
+    test('one-letter recognizer slip passes for words of length >= 5', () {
+      expect(pronunciationMatches('jorney', 'journey'), isTrue);
+      expect(pronunciationMatches('apples', 'apple'), isTrue);
+    });
+
+    test('short words need an exact match', () {
+      expect(pronunciationMatches('cat', 'cat'), isTrue);
+      expect(pronunciationMatches('cut', 'cat'), isFalse);
+    });
+
+    test('different words and empty input fail', () {
+      expect(pronunciationMatches('banana', 'journey'), isFalse);
+      expect(pronunciationMatches('', 'journey'), isFalse);
+      expect(pronunciationMatches('journey', ''), isFalse);
+    });
+
+    test('levenshtein basics', () {
+      expect(levenshtein('abc', 'abc'), 0);
+      expect(levenshtein('abc', 'abd'), 1);
+      expect(levenshtein('abc', 'a'), 2);
+      expect(levenshtein('', 'abc'), 3);
+    });
+  });
+
+  group('word bank integrity', () {
+    test('no duplicate words in the bank', () {
+      final words = wordBank.map((e) => e.word).toList();
+      expect(words.toSet().length, words.length);
+    });
+
+    test('all categories are from the valid set', () {
+      const valid = {
+        'thing', 'place', 'person', 'job', 'animal', 'food', 'nature',
+        'feeling', 'action', 'body', 'time', 'money', 'idea', 'quality',
+      };
+      for (final e in wordBank) {
+        expect(valid.contains(e.category), isTrue,
+            reason: '${e.word} has invalid category ${e.category}');
+      }
+    });
+
+    test('guess clues never leak the word root', () {
+      // القاعدة بتاعة المراجعة: ممنوع التلميح يحتوي أصل الكلمة أو
+      // مشتق مباشر منها — بنفحص الكلمات الطويلة (6+) بأصلها من غير
+      // آخر حرفين (acknowledge → acknowledg...).
+      for (final e in wordBank) {
+        if (e.word.length < 6) continue;
+        final root = e.word.substring(0, e.word.length - 2);
+        for (final clue in e.clues) {
+          expect(clue.toLowerCase().contains(root), isFalse,
+              reason: 'clue for ${e.word} leaks its root: $clue');
+        }
+      }
+    });
+
+    test('bankWord finds local entries for the offline dictionary', () {
+      expect(bankWord('journey')?.level, 'B1');
+      expect(bankWord(' Journey ')?.word, 'journey');
+      expect(bankWord('notawordatall'), isNull);
+    });
   });
 }
