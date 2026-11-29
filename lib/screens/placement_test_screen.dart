@@ -273,21 +273,17 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
           Text(s.typeWordInstruction,
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 16),
-          // المعنى العربي للكلمة الهدف — هو المطلوب ترجمته لكلمة
-          Text(
-            q.meaningAr ?? '',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          const SizedBox(height: 8),
+          // الوصف الإنجليزي بس — من غير المعنى العربي، عشان السؤال
+          // يقيس فهم الوصف واستدعاء الكلمة، مش ترجمة جاهزة قدامه
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
               q.definitionEn ?? '',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontStyle: FontStyle.italic),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w600,
+                  ),
             ),
           ),
           const SizedBox(height: 20),

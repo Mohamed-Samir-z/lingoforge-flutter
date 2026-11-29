@@ -125,8 +125,8 @@ class AppStrings {
   String get wrongFeedback =>
       _p('Not this one — keep going!', 'مش دي — كمّل، انت قدها!');
   String get typeWordInstruction => _p(
-      'Type the English word that matches this meaning',
-      'اكتب الكلمة الإنجليزية اللي معناها كده');
+      'Read the description and type the English word it describes',
+      'اقرأ الوصف واكتب الكلمة الإنجليزية اللي بيوصفها');
   String get listenInstruction => _p(
       'Listen, then choose the word you heard',
       'اسمع، وبعدين اختار الكلمة اللي سمعتها');

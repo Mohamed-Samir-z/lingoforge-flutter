@@ -230,9 +230,6 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                       style: theme.textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(height: 6),
-                    Text(s.typeWordInstruction,
-                        style: theme.textTheme.bodySmall),
                   ] else if (q.kind == 2) ...[
                     IconButton.filled(
                       iconSize: 40,
