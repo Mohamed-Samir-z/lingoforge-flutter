@@ -162,7 +162,7 @@ final List<WordEntry> wordBank = [
   w('garden', 'A2', 'noun', 'An area of land where flowers, trees, or vegetables grow.', 'جنينة / حديقة', 'The children play in the garden.', 'place',
       ['Land with flowers and trees near a house.', 'People water plants and sit in its shade.']),
   w('driver', 'A2', 'noun', 'A person who drives a car, bus, or truck as a job.', 'سواق / سائق', 'The bus driver is very careful.', 'job',
-      ['This person drives a car or bus for work.', 'They hold the steering wheel all day.']),
+      ['This person takes people places in a car or bus for work.', 'They hold the steering wheel all day.']),
   w('farmer', 'A2', 'noun', 'A person who grows food or keeps animals on land.', 'فلاح / مزارع', 'The farmer works in the fields all day.', 'job',
       ['This person grows vegetables and wheat on land.', 'They wake up early and work with the soil.']),
   w('cook', 'A2', 'verb', 'To prepare food by heating it.', 'يطبخ', 'She cooks rice and chicken for dinner.', 'action',
@@ -173,7 +173,7 @@ final List<WordEntry> wordBank = [
       ['Making music with your voice.', 'Birds do it in the morning; people do it in the shower.']),
   w('watch', 'A2', 'verb', 'To look at something for a time, like TV or a match.', 'يتفرج / يشاهد', 'We watch football on Friday.', 'action',
       ['Looking at something that moves, like a film.', 'You do it to TV and matches with your eyes open.']),
-  w('listen', 'A2', 'verb', 'To pay attention to sounds with your ears.', 'يسمع / يستمع', 'Listen to the teacher carefully.', 'action',
+  w('listen', 'A2', 'verb', 'To pay attention to sounds with your ears.', 'يستمع / ينصت', 'Listen to the teacher carefully.', 'action',
       ['Using your ears with attention.', 'You do it to music, radio, and advice.']),
   w('birthday', 'A2', 'noun', 'The day each year that marks when a person was born.', 'عيد ميلاد', 'We bought a cake for her birthday.', 'time',
       ['Your special day every year with cake and candles.', 'People sing "Happy..." to you on it.']),
@@ -221,7 +221,7 @@ final List<WordEntry> wordBank = [
   w('necessary', 'B1', 'adjective', 'Needed; that must be done or had.', 'ضروري / لازم', 'It is necessary to wear a seatbelt.', 'quality',
       ['You cannot do without it; it must be done.', 'Sleep and water are like this for life.']),
   w('possible', 'B1', 'adjective', 'Able to happen or be done.', 'ممكن', 'Is it possible to finish today?', 'quality',
-      ['It can happen; the opposite of impossible.', 'With hard work, almost everything is this.']),
+      ['It can happen; it is not ruled out.', 'With hard work, almost everything is this.']),
   w('important', 'B1', 'adjective', 'Of great value or effect; matters a lot.', 'مهم', 'It is important to drink water in summer.', 'quality',
       ['It matters a lot; everyone should care about it.', 'Exams, health, and family are like this.']),
   w('different', 'B1', 'adjective', 'Not the same as another thing.', 'مختلف', 'Egyptian Arabic is different from Syrian Arabic.', 'quality',
@@ -250,7 +250,7 @@ final List<WordEntry> wordBank = [
       ['A complete group of words ending with a full stop.', 'It starts with a capital letter.']),
   w('meeting', 'B1', 'noun', 'An event where people come together to discuss something.', 'اجتماع', 'The meeting starts at ten sharp.', 'idea',
       ['People sit together to discuss work.', 'Offices are full of them every Monday.']),
-  w('company', 'B1', 'noun', 'A business organisation that sells goods or services.', 'شركة', 'She works for a big software company.', 'place',
+  w('company', 'B1', 'noun', 'A business organisation that sells goods or services.', 'شركة', 'She works for a big software company.', 'thing',
       ['A business that sells products or services.', 'It has a boss, workers, and customers.']),
   w('salary', 'B1', 'noun', 'A fixed amount of money paid every month for work.', 'مرتب / راتب', 'He receives his salary at the end of the month.', 'money',
       ['Money you get every month for your job.', 'Workers wait for it at the end of the month.']),
@@ -313,7 +313,7 @@ final List<WordEntry> wordBank = [
       ['Always wanting to know more and asking questions.', 'They say it "killed the cat", but it makes scientists great.']),
   w('serious', 'B2', 'adjective', 'Thoughtful and not joking; important and needing attention.', 'جاد / خطير', 'This is a serious problem; we must solve it now.', 'quality',
       ['Not joking; thinking deeply about something important.', 'Your face looks like this in important meetings.']),
-  w('afford', 'B2', 'verb', 'To have enough money to buy or do something.', 'يقدّر على تمن / يتحمل تكلفة', 'We can\'t afford a new car right now.', 'money',
+  w('afford', 'B2', 'verb', 'To have enough money to buy or do something.', 'يقدر على تمنه', 'We can\'t afford a new car right now.', 'money',
       ['Having enough money for something.', 'People check their wallet and salary for this.']),
   w('earn', 'B2', 'verb', 'To get money in return for work.', 'يكسب / يقبض', 'He earns a good salary at the bank.', 'money',
       ['Getting money because you worked for it.', 'The opposite idea of spending.']),
@@ -349,8 +349,6 @@ final List<WordEntry> wordBank = [
       ['Loud, unwanted sound.', 'Drills, horns, and shouting make it.']),
   w('silence', 'B2', 'noun', 'Complete quiet; no sound at all.', 'هدوء تام / صمت', 'There was silence after the shocking news.', 'idea',
       ['No sound at all; complete quiet.', 'Libraries and deserts at night are full of it.']),
-  w('journey', 'B2', 'noun', 'A long trip from one place to another.', 'رحلة طويلة', 'The journey across the desert took three days.', 'time',
-      ['A long travel from one place to another.', 'It can take days by train or ship.']),
   w('luggage', 'B2', 'noun', 'The bags and suitcases you take when travelling.', 'شنط السفر', 'He carried his luggage to the taxi.', 'thing',
       ['Your bags and suitcases when you travel.', 'Airports weigh it before your flight.']),
   w('passport', 'B2', 'noun', 'An official document that proves who you are when travelling abroad.', 'جواز سفر / باسبور', 'You need a passport to travel to another country.', 'thing',
@@ -384,7 +382,7 @@ final List<WordEntry> wordBank = [
       ['Convincing someone with good arguments.', 'Salespeople and lawyers try to do it all day.']),
   w('hesitate', 'C1', 'verb', 'To pause before doing something because you are unsure.', 'يتردد', 'Don\'t hesitate to ask if you need help.', 'action',
       ['Pausing because you are not sure what to do.', 'Your voice stops for a moment when you do it.']),
-  w('reluctant', 'C1', 'adjective', 'Not wanting to do something; unwilling.', 'متردد / مش عايز', 'He was reluctant to admit his mistake.', 'feeling',
+  w('reluctant', 'C1', 'adjective', 'Not wanting to do something; unwilling.', 'غير راغب / مش عايز', 'He was reluctant to admit his mistake.', 'feeling',
       ['Not wanting to do something, but maybe doing it anyway.', 'Children feel this about homework and medicine.']),
   w('eager', 'C1', 'adjective', 'Very keen and excited to do something.', 'متحمس / متشوق', 'The students were eager to start the trip.', 'feeling',
       ['Really wanting to do something right now.', 'Children feel this on the night before Eid.']),
@@ -406,7 +404,7 @@ final List<WordEntry> wordBank = [
       ['More than enough; plenty of it.', 'The opposite of scarce; the Nile valley has this kind of soil.']),
   w('vivid', 'C1', 'adjective', 'Very clear, bright, and detailed, as if real.', 'حيوي / واضح جدًا', 'She gave a vivid description of the accident.', 'quality',
       ['So clear and bright it feels alive.', 'Dreams and memories can feel like this.']),
-  w('subtle', 'C1', 'adjective', 'Small and not obvious; needing attention to notice.', 'خفيف / مش واضح / دقيق', 'There is a subtle difference between the two words.', 'quality',
+  w('subtle', 'C1', 'adjective', 'Small and not obvious; needing attention to notice.', 'دقيق / مش ملحوظ', 'There is a subtle difference between the two words.', 'quality',
       ['Small, quiet, and easy to miss.', 'A slight change in taste or tone is like this.']),
   w('obvious', 'C1', 'adjective', 'Easy to see or understand; clear.', 'واضح / بديهي', 'It was obvious that he was lying.', 'quality',
       ['So clear that everyone can see it.', 'The opposite of subtle; no explanation needed.']),
@@ -417,9 +415,9 @@ final List<WordEntry> wordBank = [
   w('inevitably', 'C1', 'adverb', 'Certainly, as something that cannot be avoided.', 'حتمًا / لا محالة', 'Prices will inevitably rise over time.', 'quality',
       ['It will definitely happen; no escape.', 'Old age comes to everyone like this.']),
   w('undertake', 'C1', 'verb', 'To begin or accept responsibility for a big task.', 'يتعهد بـ / يبدأ مهمة كبيرة', 'They undertook the project despite the risks.', 'action',
-      ['Taking on a big, serious task.', 'Its name also sounds like a man at funerals — a dark joke in English.']),
+      ['Taking on a big, serious task.', 'You do it when you accept a serious, difficult responsibility.']),
   w('accomplish', 'C1', 'verb', 'To finish something successfully after effort.', 'ينجز', 'She accomplished more in a year than others do in five.', 'action',
-      ['Finishing something difficult with success.', '"Mission..." movies say it at the end.']),
+      ['Finishing something difficult with success.', 'You feel proud when you finally do it with a hard goal.']),
   w('diminish', 'C1', 'verb', 'To become or make something smaller or less important.', 'يقل / ينقص', 'His influence diminished over the years.', 'action',
       ['Slowly becoming less and less.', 'Pain and daylight in winter do this.']),
   w('enhance', 'C1', 'verb', 'To improve the quality, value, or appearance of something.', 'يعزز / يحسّن', 'Good lighting enhances the photo.', 'action',
@@ -433,7 +431,7 @@ final List<WordEntry> wordBank = [
   w('anticipate', 'C1', 'verb', 'To expect something and prepare for it.', 'يتوقع', 'We anticipate heavy traffic on the holiday.', 'action',
       ['Expecting something before it happens and getting ready.', 'Good drivers do it about the car in front of them.']),
   w('acknowledge', 'C1', 'verb', 'To admit that something is true; to recognise.', 'يقرّ / يعترف', 'He acknowledged his mistake publicly.', 'action',
-      ['Admitting something is true, even if it is hard.', 'Writers also do it to thank helpers in their books.']),
+      ['Admitting something is true, even if it is hard.', 'You do it when you honestly admit a mistake.']),
   w('compromise', 'C1', 'noun', 'An agreement where each side gives up something to settle a dispute.', 'حل وسط / تسوية', 'After hours of talks, they reached a compromise.', 'idea',
       ['Each side gives a little so both can agree.', 'Marriage and politics both need plenty of it.']),
   w('phenomenon', 'C1', 'noun', 'Something that exists or happens and is studied or noticed.', 'ظاهرة', 'Social media is a global phenomenon.', 'idea',
@@ -504,4 +502,14 @@ List<WordEntry> wordsUpToLevel(String level) {
   if (idx < 0) return wordBank;
   final allowed = cefrLevels.sublist(0, idx + 1).toSet();
   return wordBank.where((e) => allowed.contains(e.level)).toList();
+}
+
+/// بحث سريع عن كلمة في البنك المدمج — بيستخدمه القاموس كبديل
+/// أوفلاين لما البحث على النت يفشل والكلمة موجودة عندنا.
+WordEntry? bankWord(String word) {
+  final w = word.trim().toLowerCase();
+  for (final e in wordBank) {
+    if (e.word == w) return e;
+  }
+  return null;
 }
