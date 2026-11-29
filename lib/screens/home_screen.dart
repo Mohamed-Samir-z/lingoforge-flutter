@@ -16,7 +16,10 @@ import 'daily_challenge_screen.dart';
 import 'dictionary_screen.dart';
 import 'guess_game_screen.dart';
 import 'hangman_screen.dart';
+import 'listen_type_game_screen.dart';
 import 'meaning_match_screen.dart';
+import 'sentence_game_screen.dart';
+import 'true_false_game_screen.dart';
 import 'my_words_screen.dart';
 import 'phrases_screen.dart';
 import 'scramble_game_screen.dart';
@@ -225,6 +228,48 @@ class HomeScreen extends StatelessWidget {
               onTap: () => _open(
                 context,
                 MeaningMatchScreen(
+                  progress: progress,
+                  ttsService: ttsService,
+                  onProgressChanged: onProgressChanged,
+                ),
+              ),
+            ),
+            _featureButton(
+              context,
+              icon: Icons.hearing,
+              title: s.listenTypeTitle,
+              subtitle: s.listenTypeSubtitle,
+              onTap: () => _open(
+                context,
+                ListenTypeGameScreen(
+                  progress: progress,
+                  ttsService: ttsService,
+                  onProgressChanged: onProgressChanged,
+                ),
+              ),
+            ),
+            _featureButton(
+              context,
+              icon: Icons.fact_check,
+              title: s.trueFalseTitle,
+              subtitle: s.trueFalseSubtitle,
+              onTap: () => _open(
+                context,
+                TrueFalseGameScreen(
+                  progress: progress,
+                  ttsService: ttsService,
+                  onProgressChanged: onProgressChanged,
+                ),
+              ),
+            ),
+            _featureButton(
+              context,
+              icon: Icons.edit_note,
+              title: s.sentenceTitle,
+              subtitle: s.sentenceSubtitle,
+              onTap: () => _open(
+                context,
+                SentenceGameScreen(
                   progress: progress,
                   ttsService: ttsService,
                   onProgressChanged: onProgressChanged,

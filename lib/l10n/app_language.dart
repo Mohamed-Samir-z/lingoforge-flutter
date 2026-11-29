@@ -351,6 +351,21 @@ class AppStrings {
   String get soundEffectsOn => _p(
       'Sounds play for answers, games and wins', 'الأصوات شغالة للإجابات والألعاب والفوز');
   String get soundEffectsOff => _p('Sounds are off', 'الأصوات مقفولة');
+  String get listenTypeTitle => _p('Listen & Type', 'اسمع واكتب');
+  String get listenTypeSubtitle =>
+      _p('Hear the word and spell it', 'اسمع الكلمة واكتبها صح');
+  String get listenTypeInstruction => _p('Listen carefully, then type the word',
+      'اسمع كويس، وبعدين اكتب الكلمة اللي سمعتها');
+  String get typeHeardHint =>
+      _p('Type the word you heard…', 'اكتب الكلمة اللي سمعتها…');
+  String get trueFalseTitle => _p('True or False', 'صح ولا غلط');
+  String get trueFalseSubtitle =>
+      _p('Is this meaning correct?', 'المعنى ده صح ولا غلط؟');
+  String get trueLabel => _p('True', 'صح');
+  String get falseLabel => _p('False', 'غلط');
+  String get sentenceTitle => _p('Complete the Sentence', 'كمّل الجملة');
+  String get sentenceSubtitle =>
+      _p('Choose the missing word', 'اختار الكلمة الناقصة في الجملة');
   String get reminderNotifTitle => _p('Time to learn! 🦉', 'وقت التعلّم! 🦉');
   String get reminderNotifBody => _p(
       'A few minutes with LingoForge keeps your streak alive.',

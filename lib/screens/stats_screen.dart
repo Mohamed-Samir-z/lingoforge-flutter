@@ -112,6 +112,12 @@ class StatsScreen extends StatelessWidget {
         return s.scrambleTitle;
       case 'meaning':
         return s.meaningMatchTitle;
+      case 'listen':
+        return s.listenTypeTitle;
+      case 'truefalse':
+        return s.trueFalseTitle;
+      case 'sentence':
+        return s.sentenceTitle;
       default:
         return key;
     }

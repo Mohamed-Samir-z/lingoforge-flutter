@@ -120,6 +120,8 @@ class _HangmanScreenState extends State<HangmanScreen> {
               child: HangmanFigure(
                 wrongGuesses: _mistakes,
                 maxGuesses: _maxMistakes,
+                finished: _finished,
+                won: _won,
               ),
             ),
           ),

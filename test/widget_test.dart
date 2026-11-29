@@ -330,8 +330,8 @@ void main() {
   });
 
   group('v1.2 expanded content', () {
-    test('word bank grew past 900 with no duplicate words', () {
-      expect(wordBank.length, greaterThanOrEqualTo(900));
+    test('word bank grew past 1450 with no duplicate words', () {
+      expect(wordBank.length, greaterThanOrEqualTo(1450));
       final seen = <String>{};
       for (final e in wordBank) {
         expect(seen.add(e.word.toLowerCase()), isTrue,
@@ -347,8 +347,8 @@ void main() {
       }
     });
 
-    test('placement bank has 105+ choice questions with valid answers', () {
-      expect(placementQuestionBank.length, greaterThanOrEqualTo(105));
+    test('placement bank has 195+ choice questions with valid answers', () {
+      expect(placementQuestionBank.length, greaterThanOrEqualTo(195));
       for (final q in placementQuestionBank) {
         expect(q.options.length, 4, reason: q.question);
         expect(q.correctIndex, inInclusiveRange(0, 3));
