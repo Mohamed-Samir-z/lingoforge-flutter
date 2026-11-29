@@ -8,6 +8,7 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
+import '../widgets/hangman_figure.dart';
 
 /// لعبة الرجل المشنوق (Hangman) — منقولة من نسخة الويب:
 /// كلمة من بنك الكلمات عند مستوى المستخدم أو أقل، ٦ غلطات مسموحة،
@@ -101,13 +102,12 @@ class _HangmanScreenState extends State<HangmanScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-          Center(
-            child: Text(
-              _gallowsArt(_mistakes),
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 16,
-                height: 1.2,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Center(
+              child: HangmanFigure(
+                wrongGuesses: _mistakes,
+                maxGuesses: _maxMistakes,
               ),
             ),
           ),
@@ -210,19 +210,4 @@ class _HangmanScreenState extends State<HangmanScreen> {
     );
   }
 
-  String _gallowsArt(int mistakes) {
-    final head = mistakes >= 1 ? 'O' : ' ';
-    final body = mistakes >= 2 ? '|' : ' ';
-    final leftArm = mistakes >= 3 ? '/' : ' ';
-    final rightArm = mistakes >= 4 ? '\\' : ' ';
-    final leftLeg = mistakes >= 5 ? '/' : ' ';
-    final rightLeg = mistakes >= 6 ? '\\' : ' ';
-    return '  +---+\n'
-        '  |   |\n'
-        '  |   $head\n'
-        '  |  $leftArm$body$rightArm\n'
-        '  |  $leftLeg $rightLeg\n'
-        '  |\n'
-        '======';
-  }
 }
