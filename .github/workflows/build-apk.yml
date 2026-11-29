@@ -44,6 +44,8 @@ jobs:
           if 'ScheduledNotificationReceiver' not in x:
               receivers = '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver">\n            <intent-filter>\n                <action android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver.ACTION_TAPPED" />\n            </intent-filter>\n        </receiver>\n'
               x = x.replace('</application>', receivers + '    </application>', 1)
+          if 'android:label="LingoForge"' not in x:
+              x = x.replace('android:label="lingoforge_flutter"', 'android:label="LingoForge"', 1)
           open(p, 'w').write(x)
           print('AndroidManifest patched')
           PYEOF
