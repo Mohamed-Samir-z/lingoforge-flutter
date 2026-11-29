@@ -110,8 +110,26 @@ class AppStrings {
       'Guess the letters before the drawing is complete',
       'خمّن حروف الكلمة قبل ما الرسمة تكمّل');
 
+  String get themeToggleTooltip => _p('Change theme', 'تغيير المظهر');
+  String get xpProgress => _p('XP progress', 'تقدّم الـ XP');
+
   // ---------- اختبار تحديد المستوى ----------
   String get placementTitle => _p('Placement Test', 'اختبار تحديد المستوى');
+  String get cancelTestTooltip => _p('Cancel the test', 'إلغاء الاختبار');
+  String get cancelTestTitle => _p('Cancel the test?', 'تلغي الاختبار؟');
+  String get cancelTestBody => _p(
+      'Your saved level will stay the same, and this attempt will not be saved.',
+      'مستواك المحفوظ هيفضل زي ما هو، والمحاولة دي مش هتتحفظ.');
+  String get cancelTestConfirm => _p('Yes, cancel', 'أيوه، إلغاء');
+  String get keepAnswering => _p('Keep going', 'كمّل الاختبار');
+  String get wrongFeedback =>
+      _p('Not this one — keep going!', 'مش دي — كمّل، انت قدها!');
+  String get typeWordInstruction => _p(
+      'Type the English word that matches this meaning',
+      'اكتب الكلمة الإنجليزية اللي معناها كده');
+  String get listenInstruction => _p(
+      'Listen, then choose the word you heard',
+      'اسمع، وبعدين اختار الكلمة اللي سمعتها');
   String get welcomeTitle => _p('Welcome to LingoForge 👋', 'أهلاً بيك في LingoForge 👋');
   String get welcomeBody => _p(
       'A quick test of 18 questions (vocabulary and grammar), from easy to hard, '
@@ -191,4 +209,44 @@ class AppStrings {
   String theWordWas(String w) => _p('The word was: $w', 'الكلمة كانت: $w');
   String hangmanHint(String meaningAr) => _p(
       'Hint (Arabic meaning): $meaningAr', 'تلميح (المعنى بالعربي): $meaningAr');
+
+  // ---------- لعبة ترتيب الحروف ----------
+  String get scrambleTitle => _p('Word Scramble', 'رتّب الحروف');
+  String get scrambleSubtitle => _p(
+      'Put the mixed-up letters in the right order to make the word',
+      'رتّب الحروف المتلخبطة صح عشان تطلع الكلمة');
+  String get scrambleInstruction => _p(
+      'Tap the letters in the right order to build the word',
+      'دوس على الحروف بالترتيب الصح عشان تبني الكلمة');
+  String get clearLetters => _p('Clear', 'امسح');
+  String get skipRound => _p('Skip', 'تخطّي');
+
+  // ---------- لعبة المعنى الصح ----------
+  String get meaningMatchTitle => _p('Meaning Match', 'المعنى الصح');
+  String get meaningMatchSubtitle => _p(
+      'Choose the correct Arabic meaning of the English word',
+      'اختار المعنى العربي الصح للكلمة الإنجليزية');
+  String streakCount(int n) => _p('Streak: $n', 'سلسلة صح: $n');
+  String correctMeaningWas(String meaning) =>
+      _p('Correct meaning: $meaning', 'المعنى الصح: $meaning');
+
+  // ---------- إضافات v1.1.0 (أخطاء/مراجعة/نطق/أوفلاين) ----------
+  String get loadError => _p('Could not load your progress.', 'معرفناش نحمّل تقدّمك.');
+  String get wrongReviewTitle => _p('Review your mistakes', 'راجع غلطاتك');
+  String correctAnswerIs(String answer) =>
+      _p('Correct answer: $answer', 'الإجابة الصح: $answer');
+  String get offlineBankNote =>
+      _p('From your built-in word bank (offline)', 'من بنك الكلمات المدمج (أوفلاين)');
+  String get sayItYourself => _p('Say it yourself', 'انطقها بنفسك');
+  String get listeningNow => _p('Listening… speak now', 'بسمعك… اتكلم دلوقتي');
+  String heardYou(String heard) => _p('I heard: $heard', 'سمعت: $heard');
+  String get pronSuccess => _p('Great pronunciation! 🎉', 'نطق جميل! 🎉');
+  String get pronUnavailable => _p(
+      'Speech recognition is not available on this device.',
+      'التعرّف على الصوت مش متاح على الجهاز ده.');
+  String get pronNoSpeech =>
+      _p("I couldn't hear you — please try again.", 'مسمعتكش كويس — حاول تاني.');
+  String get pronPermission => _p(
+      'Microphone permission is needed for pronunciation practice.',
+      'محتاجين إذن الميكروفون عشان التدريب على النطق.');
 }
