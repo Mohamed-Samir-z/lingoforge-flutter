@@ -11,20 +11,8 @@ import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
 import '../widgets/motion.dart';
 import 'daily_challenge_screen.dart';
-import 'expressions_screen.dart';
 import 'settings_screen.dart';
-import 'speed_game_screen.dart';
-import 'dictionary_screen.dart';
-import 'guess_game_screen.dart';
-import 'hangman_screen.dart';
-import 'listen_type_game_screen.dart';
-import 'meaning_match_screen.dart';
-import 'sentence_game_screen.dart';
-import 'true_false_game_screen.dart';
 import 'my_words_screen.dart';
-import 'phrases_screen.dart';
-import 'scramble_game_screen.dart';
-import 'stats_screen.dart';
 import 'word_of_day_screen.dart';
 
 /// الشاشة الرئيسية: بطاقة مستوى بهوية العلامة (تدرّج تركوازي
@@ -102,35 +90,6 @@ class HomeScreen extends StatelessWidget {
             _sectionTitle(context, s.learnSection),
             _featureButton(
               context,
-              icon: Icons.lightbulb,
-              title: s.wordOfDayTitle,
-              subtitle: s.wordOfDaySubtitle,
-              onTap: () => _open(
-                context,
-                WordOfDayScreen(
-                  progress: progress,
-                  dictService: dictService,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.library_books,
-              title: s.myWordsTitle,
-              subtitle: s.myWordsSubtitle,
-              onTap: () => _open(
-                context,
-                MyWordsScreen(
-                  progress: progress,
-                  srs: srsStore,
-                  ttsService: ttsService,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
               icon: Icons.bolt,
               title: s.dailyChallengeTitle,
               subtitle: progress.challengeDoneToday
@@ -147,170 +106,12 @@ class HomeScreen extends StatelessWidget {
             ),
             _featureButton(
               context,
-              icon: Icons.chat_bubble_outline,
-              title: s.phrasesTitle,
-              subtitle: s.phrasesSubtitle,
-              onTap: () => _open(
-                context,
-                PhrasesScreen(ttsService: ttsService),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.forum,
-              title: s.expressionsTitle,
-              subtitle: s.expressionsSubtitle,
-              onTap: () => _open(
-                context,
-                ExpressionsScreen(ttsService: ttsService),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.search,
-              title: s.dictionaryTitle,
-              subtitle: s.dictionarySubtitle,
-              onTap: () => _open(
-                context,
-                DictionaryScreen(
-                  dictService: dictService,
-                  ttsService: ttsService,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.bar_chart,
-              title: s.statsTitle,
-              subtitle: s.statsSubtitle,
-              onTap: () => _open(
-                context,
-                StatsScreen(progress: progress),
-              ),
-            ),
-            _featureButton(
-              context,
               icon: Icons.settings,
               title: s.settingsTitle,
               subtitle: s.settingsSubtitle,
               onTap: () => _open(
                 context,
                 SettingsScreen(onImported: onImported),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _sectionTitle(context, s.gamesSection),
-            _featureButton(
-              context,
-              icon: Icons.psychology,
-              title: s.guessGameTitle,
-              subtitle: s.guessGameSubtitle,
-              onTap: () => _open(
-                context,
-                GuessGameScreen(
-                  progress: progress,
-                  dictService: dictService,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.sports_esports,
-              title: s.hangmanTitle,
-              subtitle: s.hangmanSubtitle,
-              onTap: () => _open(
-                context,
-                HangmanScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.shuffle,
-              title: s.scrambleTitle,
-              subtitle: s.scrambleSubtitle,
-              onTap: () => _open(
-                context,
-                WordScrambleScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.translate,
-              title: s.meaningMatchTitle,
-              subtitle: s.meaningMatchSubtitle,
-              onTap: () => _open(
-                context,
-                MeaningMatchScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.hearing,
-              title: s.listenTypeTitle,
-              subtitle: s.listenTypeSubtitle,
-              onTap: () => _open(
-                context,
-                ListenTypeGameScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.fact_check,
-              title: s.trueFalseTitle,
-              subtitle: s.trueFalseSubtitle,
-              onTap: () => _open(
-                context,
-                TrueFalseGameScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.edit_note,
-              title: s.sentenceTitle,
-              subtitle: s.sentenceSubtitle,
-              onTap: () => _open(
-                context,
-                SentenceGameScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            _featureButton(
-              context,
-              icon: Icons.timer,
-              title: s.speedTitle,
-              subtitle: s.speedSubtitle,
-              onTap: () => _open(
-                context,
-                SpeedGameScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
               ),
             ),
             const SizedBox(height: 12),

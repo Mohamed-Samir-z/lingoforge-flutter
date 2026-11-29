@@ -4,7 +4,7 @@ import 'app_theme.dart';
 import 'l10n/app_language.dart';
 import 'data/word_bank.dart';
 import 'models/user_progress.dart';
-import 'screens/home_screen.dart';
+import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/placement_test_screen.dart';
 import 'widgets/mascot.dart';
@@ -310,7 +310,7 @@ class _RootScreenState extends State<RootScreen> {
         },
       );
     }
-    return HomeScreen(
+    return MainShell(
       progress: progress,
       dictService: _dictService,
       ttsService: _ttsService,

@@ -372,6 +372,10 @@ class AppStrings {
       'دقايق مع LingoForge تحافظ على سلسلة أيامك.');
 
   // ---------- إضافات v1.4.0 ----------
+  String get navHome => _p('Home', 'الرئيسية');
+  String get navLearn => _p('Learn', 'اتعلّم');
+  String get navGames => _p('Games', 'الألعاب');
+  String get navProgress => _p('Progress', 'تقدّمي');
   String get settingsTitle => _p('Settings', 'الإعدادات');
   String get settingsSubtitle => _p('Language, theme, sounds, reminder and backup', 'اللغة والمظهر والأصوات والتذكير والنسخة الاحتياطية');
   String get languageLabel => _p('App language', 'لغة التطبيق');
