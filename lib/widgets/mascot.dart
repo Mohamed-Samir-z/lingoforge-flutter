@@ -8,6 +8,7 @@ enum MascotMood {
   happy, // إجابة صح / كلمة اتعلمت
   celebrating, // نتيجة اختبار / مستوى جديد / فوز كبير
   sleepy, // خامل على الشاشة الرئيسية
+  sad, // إجابة غلط — عيون مدلدلة وفم مقلوب تشجيعًا للمستخدم
 }
 
 /// "لينجو" — بومة صغيرة ودودة، تميمة LingoForge الأصلية.
@@ -96,6 +97,7 @@ class _OwlPainter extends CustomPainter {
     final celebrating = mood == MascotMood.celebrating;
     final happy = mood == MascotMood.happy || celebrating;
     final sleepy = mood == MascotMood.sleepy;
+    final sad = mood == MascotMood.sad;
 
     // الرجلين
     final footPaint = Paint()..color = _beakColor;
@@ -155,8 +157,8 @@ class _OwlPainter extends CustomPainter {
     }
 
     // العيون
-    _drawEye(canvas, p(37, 42), u, happy: happy, sleepy: sleepy);
-    _drawEye(canvas, p(63, 42), u, happy: happy, sleepy: sleepy);
+    _drawEye(canvas, p(37, 42), u, happy: happy, sleepy: sleepy, sad: sad);
+    _drawEye(canvas, p(63, 42), u, happy: happy, sleepy: sleepy, sad: sad);
 
     // المنقار + ابتسامة عند الفرح
     final beak = Path()
@@ -180,6 +182,22 @@ class _OwlPainter extends CustomPainter {
       );
     }
 
+    // فم مقلوب (زعلان) تحت المنقار عند الإجابة الغلط
+    if (sad) {
+      final frownPaint = Paint()
+        ..color = _dark
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2 * u
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(
+        Rect.fromCenter(center: p(50, 68), width: 16 * u, height: 11 * u),
+        math.pi * 1.15,
+        math.pi * 0.7,
+        false,
+        frownPaint,
+      );
+    }
+
     // "Zzz" عند النوم
     if (sleepy) {
       _drawText(canvas, 'Z', p(76, 8), 15 * u);
@@ -200,7 +218,26 @@ class _OwlPainter extends CustomPainter {
   }
 
   void _drawEye(Canvas canvas, Offset center, double u,
-      {required bool happy, required bool sleepy}) {
+      {required bool happy, required bool sleepy, bool sad = false}) {
+    if (sad) {
+      // عيون مدلدلة زعلانة: قوس لتحت (∪) أوطى شوية من العادي
+      final paint = Paint()
+        ..color = _dark
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8 * u
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(
+        Rect.fromCenter(
+            center: center + Offset(0, 2.5 * u),
+            width: 14 * u,
+            height: 10 * u),
+        math.pi * 0.12,
+        math.pi * 0.76,
+        false,
+        paint,
+      );
+      return;
+    }
     if (happy) {
       // عيون مقفولة مبسوطة: قوس لفوق (∩)
       final paint = Paint()
