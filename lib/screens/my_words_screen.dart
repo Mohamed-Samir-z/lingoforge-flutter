@@ -7,6 +7,7 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/srs_store.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../services/sound_service.dart';
 
@@ -34,6 +35,16 @@ class MyWordsScreen extends StatefulWidget {
 
 class _MyWordsScreenState extends State<MyWordsScreen> {
   String _query = '';
+  final ActionGuard _startGuard = ActionGuard();
+
+  // فهرس ثابت مرة واحدة بدل إعادة بنائه من 1557 كلمة كل build.
+  static final Map<String, WordEntry> _byWord = {
+    for (final e in wordBank) e.word: e,
+  };
+
+  // memoization بسيطة: النتيجة بتتحسب بس لما مجموعة المتعلم تتغير.
+  int? _cachedSignature;
+  List<WordEntry> _cachedEntries = const [];
 
   @override
   void initState() {
@@ -42,18 +53,26 @@ class _MyWordsScreenState extends State<MyWordsScreen> {
   }
 
   List<WordEntry> get _learnedEntries {
-    final byWord = {for (final e in wordBank) e.word: e};
-    return [
+    final signature = Object.hashAllUnordered(widget.progress.learnedWords);
+    if (signature == _cachedSignature) return _cachedEntries;
+    _cachedSignature = signature;
+    _cachedEntries = [
       for (final w in widget.progress.learnedWords)
-        if (byWord[w] != null) byWord[w]!,
+        if (_byWord[w] != null) _byWord[w]!,
     ]..sort((a, b) => a.word.compareTo(b.word));
+    return _cachedEntries;
   }
 
   Future<void> _startReview(List<String> due) async {
+    if (!_startGuard.tryAcquire(cooldown: const Duration(milliseconds: 600))) {
+      return;
+    }
+    // حد جلسة مراجعة: 20 كلمة كحد أقصى، والباقي يفضل مستحقًا.
+    final session = reviewSessionWords(due);
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ReviewScreen(
-          words: due,
+          words: session,
           srs: widget.srs,
           ttsService: widget.ttsService,
         ),
@@ -92,85 +111,107 @@ class _MyWordsScreenState extends State<MyWordsScreen> {
                   ),
                 ),
               )
-            : ListView(
+            : Padding(
                 padding: const EdgeInsets.all(16),
-                children: [
-                  TextField(
-                    decoration: InputDecoration(
-                      hintText: s.searchWordsHint,
-                      prefixIcon: const Icon(Icons.search),
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    onChanged: (v) => setState(() => _query = v),
-                  ),
-                  const SizedBox(height: 12),
-                  Card(
-                    color: theme.colorScheme.primaryContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            due.isEmpty
-                                ? s.allReviewed
-                                : s.reviewDueCount(due.length),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.onPrimaryContainer,
-                            ),
-                          ),
-                          if (due.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            FilledButton.icon(
-                              onPressed: () => _startReview(due),
-                              icon: const Icon(Icons.replay),
-                              label: Text(s.startReview),
-                            ),
-                          ],
-                        ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      decoration: InputDecoration(
+                        hintText: s.searchWordsHint,
+                        prefixIcon: const Icon(Icons.search),
+                        border: const OutlineInputBorder(),
+                        isDense: true,
                       ),
+                      onChanged: (v) => setState(() => _query = v),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (entries.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(s.noSearchResults,
-                          textAlign: TextAlign.center),
-                    ),
-                  for (final e in entries)
+                    const SizedBox(height: 12),
                     Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        title: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Text(
-                            e.word,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        subtitle: Text(e.meaningAr),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      color: theme.colorScheme.primaryContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Chip(
-                              label: Text(e.level),
-                              visualDensity: VisualDensity.compact,
+                            Text(
+                              due.isEmpty
+                                  ? s.allReviewed
+                                  : s.reviewDueCount(due.length),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onPrimaryContainer,
+                              ),
                             ),
-                            const SizedBox(width: 6),
-                            _boxDots(widget.srs.boxOf(e.word)),
-                            IconButton(
-                              icon: const Icon(Icons.volume_up, size: 20),
-                              onPressed: () =>
-                                  widget.ttsService.pronounce(e.word),
-                            ),
+                            if (due.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
+                                onPressed: () => _startReview(due),
+                                icon: const Icon(Icons.replay),
+                                label: Text(s.startReview),
+                              ),
+                              if (due.length > 20) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  LanguageScope.of(context).isArabic
+                                      ? 'هنراجع أول ٢٠ كلمة دلوقتي، والباقي هيفضل مستحق.'
+                                      : 'Reviewing the first 20 now; the rest stay due.',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ],
                           ],
                         ),
                       ),
                     ),
-                ],
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: entries.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(s.noSearchResults,
+                                  textAlign: TextAlign.center),
+                            )
+                          : ListView.builder(
+                              itemCount: entries.length,
+                              itemBuilder: (context, index) {
+                                final e = entries[index];
+                                return Card(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  child: ListTile(
+                                    title: Directionality(
+                                      textDirection: TextDirection.ltr,
+                                      child: Text(
+                                        e.word,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                    subtitle: Text(e.meaningAr),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Chip(
+                                          label: Text(e.level),
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        _boxDots(widget.srs.boxOf(e.word)),
+                                        IconButton(
+                                          icon: const Icon(Icons.volume_up,
+                                              size: 20),
+                                          tooltip: s.listen,
+                                          onPressed: () => widget.ttsService
+                                              .pronounce(e.word),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
               ),
       ),
     );
@@ -221,27 +262,48 @@ class _ReviewScreenState extends State<ReviewScreen> {
   int _index = 0;
   bool _revealed = false;
   int _remembered = 0;
+  bool _answering = false;
+
+  // طابور الجلسة: الكلمة المنسية بترجع مرة واحدة في آخر الجلسة
+  // بدل ما تضيع لليوم اللي بعده، من غير حلقة لا نهائية.
+  late final List<String> _queue = List<String>.of(widget.words);
+  final Set<String> _requeued = {};
+  final Set<String> _rememberedWords = {};
+
+  static final Map<String, WordEntry> _byWord = {
+    for (final e in wordBank) e.word: e,
+  };
 
   WordEntry? get _entry {
-    if (_index >= widget.words.length) return null;
-    final word = widget.words[_index];
-    for (final e in wordBank) {
-      if (e.word == word) return e;
-    }
-    return null;
+    if (_index >= _queue.length) return null;
+    return _byWord[_queue[_index]];
   }
 
   Future<void> _answer(bool remembered) async {
+    // guard ضد double tap: إجابة واحدة لكل كارت.
+    if (_answering || !_revealed) return;
     final entry = _entry;
     if (entry == null) return;
-    await widget.srs.review(entry.word, remembered);
+    _answering = true;
+    try {
+      await widget.srs.review(entry.word, remembered);
+    } finally {
+      _answering = false;
+    }
+    if (!mounted) return;
     if (remembered) {
       SoundService.instance.pop();
     } else {
       SoundService.instance.wrong();
     }
     setState(() {
-      if (remembered) _remembered++;
+      if (remembered) {
+        if (_rememberedWords.add(entry.word)) _remembered++;
+      } else if (_requeued.add(entry.word)) {
+        // ترجع داخل نفس الجلسة مرة واحدة؛ وSRS أصلًا جدولها
+        // لليوم نفسه (صندوق 0) لو اتنسيت تاني.
+        _queue.add(entry.word);
+      }
       _index++;
       _revealed = false;
     });
@@ -273,8 +335,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 8),
-                        Text(s.correctCount(
-                            _remembered, widget.words.length)),
+                        Text(s.correctCount(_remembered, widget.words.length)),
                         const SizedBox(height: 20),
                         FilledButton(
                           onPressed: () => Navigator.of(context).pop(),
@@ -291,13 +352,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      s.reviewProgress(_index + 1, widget.words.length),
+                      s.reviewProgress(_index + 1, _queue.length),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleSmall,
                     ),
                     const SizedBox(height: 8),
                     LinearProgressIndicator(
-                      value: _index / widget.words.length,
+                      value: _queue.isEmpty ? 1 : _index / _queue.length,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     const Spacer(),
@@ -323,6 +384,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                               const SizedBox(height: 8),
                               IconButton(
                                 icon: const Icon(Icons.volume_up),
+                                tooltip: s.listen,
                                 onPressed: () =>
                                     widget.ttsService.pronounce(entry.word),
                               ),
@@ -332,8 +394,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                   entry.meaningAr,
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.titleLarge?.copyWith(
-                                    color:
-                                        theme.feedback.success,
+                                    color: theme.feedback.success,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -364,7 +425,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
                         children: [
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => _answer(false),
+                              onPressed:
+                                  _answering ? null : () => _answer(false),
                               icon: const Icon(Icons.close),
                               label: Text(s.iForgot),
                             ),
@@ -372,7 +434,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: FilledButton.icon(
-                              onPressed: () => _answer(true),
+                              onPressed:
+                                  _answering ? null : () => _answer(true),
                               icon: const Icon(Icons.check),
                               label: Text(s.iRemember),
                             ),

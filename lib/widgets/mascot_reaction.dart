@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'mascot.dart';
+import 'motion.dart';
 
 /// لينجو مع رد فعل حركي قصير: كل ما [trigger] يتغيّر، الودجت
 /// بتلعب حركة واحدة صغيرة (~٣٠٠ms) حسب المزاج:
@@ -41,7 +42,11 @@ class _MascotReactionState extends State<MascotReaction>
     super.didUpdateWidget(oldWidget);
     if (widget.trigger != oldWidget.trigger) {
       _activeMood = widget.mood;
-      _controller.forward(from: 0);
+      if (reducedMotionOf(context)) {
+        _controller.value = 0; // المزاج بيبان من الرسم نفسه من غير حركة
+      } else {
+        _controller.forward(from: 0);
+      }
     }
   }
 

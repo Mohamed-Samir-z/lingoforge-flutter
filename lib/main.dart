@@ -11,6 +11,7 @@ import 'widgets/mascot.dart';
 import 'services/badges.dart';
 import 'services/dictionary_service.dart';
 import 'services/notification_service.dart';
+import 'services/progress_backup.dart';
 import 'services/sound_service.dart';
 import 'services/srs_store.dart';
 import 'services/tts_service.dart';
@@ -18,11 +19,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// بنحمّل تفضيلات اللغة والمظهر قبل runApp، عشان اختيار محفوظ
 /// (عربي/غامق) ميعملش وميض إنجليزي/فاتح في أول فريم.
+/// قيمة فاسدة لأي تفضيل لا تمنع بدء التطبيق: بنكمل بالافتراضي
+/// (إنجليزي / مظهر النظام) من غير مسح القيمة المخزنة.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final language = LanguageController();
   final theme = ThemeController();
-  await Future.wait([language.load(), theme.load()]);
+  Future<void> safeLoad(Future<void> Function() load) async {
+    try {
+      await load();
+    } catch (_) {
+      // الافتراضي الآمن يفضل شغال؛ لا reset تلقائي لأي بيانات.
+    }
+  }
+
+  await Future.wait([
+    safeLoad(language.load),
+    safeLoad(theme.load),
+  ]);
   runApp(LingoForgeApp(language: language, theme: theme));
 }
 
@@ -140,6 +154,12 @@ class _RootScreenState extends State<RootScreen> {
   bool _placementIsRetake = false;
   bool _loadFailed = false;
   bool _showOnboarding = false;
+  bool _hasRecovery = false;
+
+  /// نصوص محلية مؤقتة ثنائية اللغة لشاشة الاسترجاع، لحد ما
+  /// تتنقل لـ app_language.dart (ملكية عامل آخر).
+  String _t(String en, String ar) =>
+      LanguageScope.of(context).isArabic ? ar : en;
 
   @override
   void initState() {
@@ -156,83 +176,187 @@ class _RootScreenState extends State<RootScreen> {
   /// الإشعار اليومي بيتجدول من جديد بلغة الواجهة الحالية لو
   /// التذكير مفعّل — عشان تغيير اللغة ميخلّيش الإشعار بلغة قديمة.
   Future<void> _refreshReminderLanguage() async {
-    final service = NotificationService();
-    if (await service.isEnabled()) {
-      if (!mounted) return;
-      final s = LanguageScope.of(context).strings;
-      await service.setEnabled(true, s.reminderNotifTitle, s.reminderNotifBody);
+    try {
+      final service = NotificationService();
+      if (await service.isEnabled()) {
+        if (!mounted) return;
+        final s = LanguageScope.of(context).strings;
+        await service.setEnabled(
+            true, s.reminderNotifTitle, s.reminderNotifBody);
+      }
+    } catch (_) {
+      // قيمة تذكير فاسدة أو فشل جدولة لا يكسر بدء التطبيق.
     }
   }
 
+  bool get _homeStable =>
+      _progress != null &&
+      _srs != null &&
+      !_loadFailed &&
+      !_showOnboarding &&
+      !_showPlacement;
+
+  /// جدولة فحص الشارات بعد استقرار Home بس — لا فوق التحميل
+  /// أو الترحيب أو اختبار تحديد المستوى.
+  void _maybeCheckBadges() {
+    if (_badgeChecked || !_homeStable) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _badgeChecked || !_homeStable) return;
+      final p = _progress;
+      if (p != null) _checkBadges(p);
+    });
+  }
+
   /// احتفال بسيط بأي شارة إنجاز اتفتحت من آخر مرة.
+  /// الشارة لا تُعلَّم كمتشافة إلا بعد عرض الحوار فعليًا وإغلاقه.
   Future<void> _checkBadges(UserProgress p) async {
-    if (_badgeChecked) return;
+    if (_badgeChecked || !_homeStable) return;
     _badgeChecked = true;
-    final fresh = await BadgeTracker.newlyUnlocked(p);
-    if (fresh.isEmpty || !mounted) return;
+    final fresh = await BadgeTracker.pendingUnlocked(p);
+    if (fresh.isEmpty || !mounted || !_homeStable) return;
     SoundService.instance.levelUp();
     final lang = LanguageScope.of(context);
     final s = lang.strings;
+    var shown = false;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.badgesTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final b in fresh)
-              ListTile(
-                leading: Icon(b.icon,
-                    color: Theme.of(ctx).colorScheme.primary, size: 32),
-                title: Text(b.title(lang.isArabic),
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(b.desc(lang.isArabic)),
-              ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(s.gotIt),
+      builder: (ctx) {
+        shown = true;
+        return AlertDialog(
+          title: Text(s.badgesTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final b in fresh)
+                ListTile(
+                  leading: Icon(b.icon,
+                      color: Theme.of(ctx).colorScheme.primary, size: 32),
+                  title: Text(b.title(lang.isArabic),
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(b.desc(lang.isArabic)),
+                ),
+            ],
           ),
-        ],
-      ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(s.gotIt),
+            ),
+          ],
+        );
+      },
     );
+    if (shown) {
+      await BadgeTracker.markSeen(fresh.map((b) => b.id));
+    }
   }
 
   Future<void> _load() async {
-    setState(() => _loadFailed = false);
+    if (mounted) setState(() => _loadFailed = false);
     try {
+      // كل قراءة دفاعية لوحدها؛ فساد قيمة واحدة لا يُسقط الباقي.
       final p = await UserProgress.load();
       await SoundService.instance.loadPref();
       final srs = await SrsStore.load();
       await srs.syncWithLearned(p.learnedWords);
-      final prefs = await SharedPreferences.getInstance();
-      final onboarded = prefs.getBool('lf_onboarded') ?? false;
+      var onboarded = false;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.get('lf_onboarded');
+        onboarded = raw is bool ? raw : false;
+      } catch (_) {
+        onboarded = false;
+      }
       if (!mounted) return;
       _syncWidgetWord(p);
-      _checkBadges(p);
       setState(() {
         _progress = p;
         _srs = srs;
         _showPlacement = p.level == null;
         _placementIsRetake = false;
         _showOnboarding = p.level == null && !onboarded;
+        _badgeChecked = false;
       });
+      _maybeCheckBadges();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loadFailed = true);
+      var hasRecovery = false;
+      try {
+        hasRecovery = await ProgressBackup.hasRecovery();
+      } catch (_) {
+        hasRecovery = false;
+      }
+      if (!mounted) return;
+      setState(() {
+        _loadFailed = true;
+        _hasRecovery = hasRecovery;
+      });
     }
   }
 
-  Future<void> _finishOnboarding() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('lf_onboarded', true);
+  /// مسار استرجاع آمن عند فشل التحميل: استرجاع نسخة ما قبل
+  /// آخر استيراد لو موجودة، من غير أي reset تلقائي.
+  Future<void> _restoreRecoveryAndReload() async {
+    final ok = await ProgressBackup.restoreRecovery();
     if (!mounted) return;
-    setState(() => _showOnboarding = false);
+    if (ok) {
+      await _load();
+    } else {
+      setState(() => _hasRecovery = false);
+    }
   }
 
-/// بيحفظ كلمة النهاردة في تفضيلات مشتركة بيقراها ويدجت
+  /// آخر ملاذ بطلب صريح وتأكيد: المتابعة بتقدم افتراضي في
+  /// الذاكرة. البيانات المخزنة لا تُمسح الآن؛ أي حفظ جديد
+  /// لاحقًا هو اللي هيكتب فوقها.
+  Future<void> _continueWithDefaults() async {
+    final s = LanguageScope.of(context).strings;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t('Continue with a fresh start?', 'تكمل ببداية جديدة؟')),
+        content: Text(_t(
+            'Your stored data will not be deleted now, but saving new '
+                'progress later will replace it.',
+            'بياناتك المخزنة مش هتتمسح دلوقتي، لكن حفظ تقدم جديد '
+                'بعد كده هيستبدلها.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(s.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(_t('Continue', 'كمّل')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _progress = UserProgress();
+      _srs = SrsStore({});
+      _loadFailed = false;
+      _showPlacement = true;
+      _placementIsRetake = false;
+      _showOnboarding = false;
+      _badgeChecked = true; // لا احتفال شارات على بداية افتراضية
+    });
+  }
+
+  Future<void> _finishOnboarding() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('lf_onboarded', true);
+    } catch (_) {
+      // فشل حفظ العلامة لا يمنع إكمال الترحيب.
+    }
+    if (!mounted) return;
+    setState(() => _showOnboarding = false);
+    _maybeCheckBadges();
+  }
+
+  /// بيحفظ كلمة النهاردة في تفضيلات مشتركة بيقراها ويدجت
   /// الشاشة الرئيسية (أندرويد) عشان يعرضها بره التطبيق.
   Future<void> _syncWidgetWord(UserProgress p) async {
     try {
@@ -282,6 +406,21 @@ class _RootScreenState extends State<RootScreen> {
                   icon: const Icon(Icons.refresh),
                   label: Text(s.retry),
                 ),
+                if (_hasRecovery) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _restoreRecoveryAndReload,
+                    icon: const Icon(Icons.restore),
+                    label: Text(
+                        _t('Restore recovery copy', 'استرجاع نسخة الاسترجاع')),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: _continueWithDefaults,
+                  child: Text(_t(
+                      'Continue with a fresh start', 'المتابعة ببداية جديدة')),
+                ),
               ],
             ),
           ),
@@ -303,10 +442,12 @@ class _RootScreenState extends State<RootScreen> {
         isRetake: _placementIsRetake,
         onFinished: () {
           setState(() => _showPlacement = false);
+          _maybeCheckBadges();
         },
         onCancel: () {
           // إلغاء الإعادة: بنرجع للرئيسية والمستوى المحفوظ زي ما هو
           setState(() => _showPlacement = false);
+          _maybeCheckBadges();
         },
       );
     }

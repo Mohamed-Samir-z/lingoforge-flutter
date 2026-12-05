@@ -12,8 +12,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="🦉 LingoForge — Today's word"
-        android:textColor="#D9D2FF"
-        android:textSize="12sp" />
+        android:textColor="#EDE9FF"
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/widget_word"

@@ -3,6 +3,13 @@ import 'dart:math';
 import '../models/word_entry.dart';
 import 'word_bank.dart';
 
+/// نتيجة إجابة سؤال واحد في اختبار تحديد المستوى.
+/// [unknown] يعني المستخدم اختار «مش عارف»: مبياخدش نقاط،
+/// وبيتحسب في مقام المستوى زي الإجابة الغلط بالظبط من غير
+/// أي عقوبة إضافية — فايدته إنه بيمنع التخمين العشوائي من
+/// رفع التقدير، وبيعرفنا إن الكلمة/القاعدة دي مش معروفة فعلًا.
+enum PlacementAnswer { correct, wrong, unknown }
+
 /// نوع سؤال اختبار تحديد المستوى.
 enum PlacementQuestionType {
   choice, // اختيار من متعدد (النوع الأصلي)
@@ -22,7 +29,8 @@ class PlacementQuestion {
   /// الكلمة الهدف في أسئلة الكتابة والاستماع.
   final String? targetWord;
 
-  /// المعنى العربي للكلمة الهدف (بيتعرض كتلميح في سؤال الكتابة).
+  /// المعنى العربي للكلمة الهدف (مبيتعرضش فوق سؤال الكتابة؛
+  /// بيظهر بس في مراجعة ما بعد الاختبار).
   final String? meaningAr;
 
   /// شرح إنجليزي بسيط للكلمة الهدف (بيتعرض في سؤال الكتابة).
@@ -83,9 +91,10 @@ const Map<String, int> placementCountPerLevel = {
   'C1': 6,
 };
 
-/// بنك أسئلة اختبار تحديد المستوى: ٤٠ سؤال (٨ لكل مستوى)، مفردات وقواعد.
-/// أول أسئلة كل مستوى في البنك هي "المحاولة الافتراضية" الثابتة
-/// ([placementQuestions])، والباقي بيتبدل عشوائيًا بين المحاولات.
+/// بنك أسئلة الاختيار من متعدد لاختبار تحديد المستوى: ٢٠٠ سؤال
+/// مفردات وقواعد (A1: 39، A2: 39، B1: 42، B2: 39، C1: 41).
+/// كل محاولة بتسحب منها عشوائيًا وبتكمل بأسئلة كتابة واستماع
+/// من بنك الكلمات لحد ٢٤ سؤال (انظر [buildPlacementTest]).
 const List<PlacementQuestion> placementQuestionBank = [
   // ---------- A1 ----------
   PlacementQuestion(
@@ -1459,8 +1468,9 @@ const List<PlacementQuestion> placementQuestionBank = [
   ),
 ];
 
-/// المحاولة الافتراضية الثابتة: أول أسئلة كل مستوى من البنك
-/// (٣/٣/٤/٤/٤ = ١٨ سؤال) من غير خلط — بتُستخدم كمرجع ثابت.
+/// مرجع ثابت: أول أسئلة اختيار من متعدد من كل مستوى في البنك
+/// بنفس حصص المحاولة (٤/٤/٥/٥/٦ = ٢٤ سؤال) من غير خلط —
+/// بيُستخدم كمرجع ثابت للاختبارات، مش كمحاولة حقيقية.
 final List<PlacementQuestion> placementQuestions = [
   for (final level in placementLevels)
     ...placementQuestionBank
@@ -1471,8 +1481,9 @@ final List<PlacementQuestion> placementQuestions = [
 /// المستويات اللي بييجي فيها سؤال استماع في كل محاولة.
 const Set<String> _listenLevels = {'A1', 'B1', 'C1'};
 
-/// سؤال كتابة (إنتاج) من كلمة في بنك الكلمات: بنعرض المعنى
-/// العربي والشرح الإنجليزي، والمستخدم بيكتب الكلمة بنفسه.
+/// سؤال كتابة (إنتاج) من كلمة في بنك الكلمات: بنعرض الشرح
+/// الإنجليزي بس (من غير المعنى العربي فوق السؤال)، والمستخدم
+/// بيكتب الكلمة بنفسه.
 PlacementQuestion typeWordQuestion(WordEntry entry) {
   return PlacementQuestion(
     level: entry.level,
@@ -1486,17 +1497,63 @@ PlacementQuestion typeWordQuestion(WordEntry entry) {
   );
 }
 
+/// درجة قرب مشتت استماع من الكلمة الهدف: بنفضّل نفس نوع
+/// الكلمة (POS) ونفس التصنيف، وقرب صوتي بسيط (نفس أول/آخر
+/// حرف، بادئة مشتركة، طول قريب، مسافة تحرير صغيرة) عشان
+/// السؤال يقيس السمع فعلًا مش استبعاد الاختيارات البعيدة.
+/// الدرجة الأعلى = مشتت أنسب. مكشوفة للاختبارات.
+int listenDistractorScore(WordEntry target, WordEntry candidate) {
+  var score = 0;
+  if (candidate.partOfSpeech == target.partOfSpeech) score += 100;
+  if (candidate.category == target.category) score += 20;
+  final a = target.word.toLowerCase();
+  final b = candidate.word.toLowerCase();
+  if (a.isNotEmpty && b.isNotEmpty && a[0] == b[0]) score += 30;
+  if (a.isNotEmpty && b.isNotEmpty && a[a.length - 1] == b[b.length - 1]) {
+    score += 10;
+  }
+  var prefix = 0;
+  while (prefix < a.length && prefix < b.length && a[prefix] == b[prefix]) {
+    prefix++;
+  }
+  score += prefix * 8;
+  score -= (a.length - b.length).abs() * 5;
+  if (_editDistance(a, b) <= 2) score += 25;
+  return score;
+}
+
+/// مسافة تحرير (Levenshtein) بسيطة لكلمات قصيرة.
+int _editDistance(String a, String b) {
+  var prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      cur[j] = [cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost]
+          .reduce((x, y) => x < y ? x : y);
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
 /// سؤال استماع من كلمة في بنك الكلمات: الكلمة بتتنطق، والاختيارات
-/// هي الكلمة نفسها + ٣ كلمات تانية من نفس المستوى، مخلوطين.
+/// هي الكلمة نفسها + ٣ مشتتات من نفس المستوى مفضّلة بنفس نوع
+/// الكلمة والقرب الصوتي (انظر [listenDistractorScore])، مخلوطين.
+/// بنستبعد أي كلمة بنفس المعنى العربي عشان ميبقاش في إجابتين
+/// صح دلاليًا. هامش عشوائي صغير بيمنع نفس المشتتات كل مرة.
 PlacementQuestion listenQuestion(
     WordEntry entry, List<WordEntry> levelPool, Random rng) {
-  final others = levelPool.where((e) => e.word != entry.word).toList()
-    ..shuffle(rng);
+  final scored = <(int, WordEntry)>[
+    for (final e in levelPool)
+      if (e.word != entry.word && e.meaningAr != entry.meaningAr)
+        (listenDistractorScore(entry, e) + rng.nextInt(10), e),
+  ]..sort((x, y) => y.$1.compareTo(x.$1));
   return PlacementQuestion(
     level: entry.level,
     type: PlacementQuestionType.listen,
     question: '',
-    options: [entry.word, ...others.take(3).map((e) => e.word)],
+    options: [entry.word, ...scored.take(3).map((e) => e.$2.word)],
     correctIndex: 0,
     targetWord: entry.word,
   ).shuffledOptions(rng);
@@ -1542,18 +1599,21 @@ List<PlacementQuestion> buildPlacementTest({Random? random}) {
   return attempt;
 }
 
-/// بيحسب مستوى CEFR من إجابات محاولة معيّنة.
+/// بيحسب التقدير الداخلي للمستوى من إجابات محاولة معيّنة.
+/// النتيجة تقدير داخل التطبيق لضبط المحتوى، مش شهادة CEFR.
 ///
 /// المنطق: بنعدّ الإجابات الصح لكل مستوى. المستخدم "بيعدّي" المستوى
 /// لو جاوب صح على أغلب أسئلته (٦٠٪+)، ومستواه هو أعلى مستوى عدّاه بالتسلسل.
-String scorePlacementAttempt(
-    List<PlacementQuestion> questions, List<bool> results) {
+/// إجابة «مش عارف» ([PlacementAnswer.unknown]) مبتاخدش نقاط
+/// وبتتحسب في المقام زي الغلط بالظبط — من غير عقوبة إضافية.
+String scorePlacementAnswers(
+    List<PlacementQuestion> questions, List<PlacementAnswer> answers) {
   final correctPerLevel = <String, int>{};
   final totalPerLevel = <String, int>{};
   for (var i = 0; i < questions.length; i++) {
     final lvl = questions[i].level;
     totalPerLevel[lvl] = (totalPerLevel[lvl] ?? 0) + 1;
-    if (i < results.length && results[i]) {
+    if (i < answers.length && answers[i] == PlacementAnswer.correct) {
       correctPerLevel[lvl] = (correctPerLevel[lvl] ?? 0) + 1;
     }
   }
@@ -1572,7 +1632,17 @@ String scorePlacementAttempt(
   return achieved;
 }
 
-/// بيحسب المستوى من إجابات المحاولة الافتراضية الثابتة.
+/// نفس حساب [scorePlacementAnswers] من نتائج صح/غلط بس
+/// (توافق مع الاستدعاءات والاختبارات القديمة).
+String scorePlacementAttempt(
+    List<PlacementQuestion> questions, List<bool> results) {
+  return scorePlacementAnswers(questions, [
+    for (final r in results)
+      r ? PlacementAnswer.correct : PlacementAnswer.wrong,
+  ]);
+}
+
+/// بيحسب المستوى من إجابات المحاولة المرجعية الثابتة.
 String scorePlacementTest(List<bool> results) {
   return scorePlacementAttempt(placementQuestions, results);
 }

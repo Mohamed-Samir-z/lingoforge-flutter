@@ -35,8 +35,7 @@ void main() {
 
   test('placement question bank has at least 6 questions per level', () {
     for (final level in placementLevels) {
-      final count =
-          placementQuestionBank.where((q) => q.level == level).length;
+      final count = placementQuestionBank.where((q) => q.level == level).length;
       expect(count, greaterThanOrEqualTo(6),
           reason: 'Level $level should have 6+ bank questions');
     }
@@ -58,23 +57,22 @@ void main() {
           reason: 'Attempt should sample the fixed count for $level');
     }
     // خلط الاختيارات مبيضيّعش الإجابة الصح (لأسئلة الاختيار بس)
-    for (final q in attempt.where(
-        (q) => q.type == PlacementQuestionType.choice)) {
-      expect(q.options[q.correctIndex],
+    for (final q
+        in attempt.where((q) => q.type == PlacementQuestionType.choice)) {
+      expect(
+          q.options[q.correctIndex],
           placementQuestionBank
-              .firstWhere((b) =>
-                  b.question == q.question && b.level == q.level)
-              .options[
-                  placementQuestionBank
-                      .firstWhere((b) =>
-                          b.question == q.question && b.level == q.level)
-                      .correctIndex],
+                  .firstWhere((b) => b.question == q.question && b.level == q.level)
+                  .options[
+              placementQuestionBank
+                  .firstWhere(
+                      (b) => b.question == q.question && b.level == q.level)
+                  .correctIndex],
           reason: 'Correct answer text must survive option shuffling');
     }
     // أطراف التصحيح على محاولة مبنية عشوائيًا
     expect(
-        scorePlacementAttempt(
-            attempt, List<bool>.filled(attempt.length, true)),
+        scorePlacementAttempt(attempt, List<bool>.filled(attempt.length, true)),
         'C1');
     expect(
         scorePlacementAttempt(
@@ -110,8 +108,7 @@ void main() {
     }
     // التصحيح بأطرافه شغال على المحاولة المخلوطة الأنواع
     expect(
-        scorePlacementAttempt(
-            attempt, List<bool>.filled(attempt.length, true)),
+        scorePlacementAttempt(attempt, List<bool>.filled(attempt.length, true)),
         'C1');
     expect(
         scorePlacementAttempt(
@@ -302,8 +299,20 @@ void main() {
 
     test('all categories are from the valid set', () {
       const valid = {
-        'thing', 'place', 'person', 'job', 'animal', 'food', 'nature',
-        'feeling', 'action', 'body', 'time', 'money', 'idea', 'quality',
+        'thing',
+        'place',
+        'person',
+        'job',
+        'animal',
+        'food',
+        'nature',
+        'feeling',
+        'action',
+        'body',
+        'time',
+        'money',
+        'idea',
+        'quality',
       };
       for (final e in wordBank) {
         expect(valid.contains(e.category), isTrue,
@@ -362,15 +371,13 @@ void main() {
     test('phrases: 120 entries, 15 per category', () {
       expect(phrases.length, 120);
       for (final cat in phraseCategoryOrder) {
-        expect(phrases.where((p) => p.category == cat).length, 15,
-            reason: cat);
+        expect(phrases.where((p) => p.category == cat).length, 15, reason: cat);
       }
     });
   });
 
   group('SRS store (Leitner)', () {
-    test('new learned words are due immediately, review moves boxes',
-        () async {
+    test('new learned words are due immediately, review moves boxes', () async {
       final srs = SrsStore({});
       final today = DateTime(2026, 1, 10);
       await srs.syncWithLearned({'apple', 'zebra'}, now: today);
@@ -387,23 +394,22 @@ void main() {
       // ناسيها: ترجع صندوق 0 ومستحقة بكرة
       await srs.review('apple', false, now: today);
       expect(srs.boxOf('apple'), 0);
-      expect(
-          srs.dueWords({'apple'}, now: today.add(const Duration(days: 1))),
+      expect(srs.dueWords({'apple'}, now: today.add(const Duration(days: 1))),
           ['apple']);
     });
   });
 
   group('v1.4 additions', () {
-    test('todaysWord is deterministic for a date and prefers unlearned', () {
+    test('todaysWord is stable for a date and level all day', () {
       final d = DateTime(2026, 3, 15);
       final a = todaysWord('A1', <String>{}, date: d);
       final b = todaysWord('A1', <String>{}, date: d);
       expect(a, isNotNull);
       expect(a!.word, b!.word);
-      // لو علّمنا كلمة النهاردة، الاختيار يبعد عنها (لسه فيه بدائل)
+      // تعلّم كلمة النهاردة لا يغيّرها في اليوم نفسه.
       final c = todaysWord('A1', {a.word}, date: d);
       expect(c, isNotNull);
-      expect(c!.word, isNot(a.word));
+      expect(c!.word, a.word);
     });
 
     test('expressions: 90 entries, 60 phrasal + 30 idioms, no dupes', () {
@@ -438,8 +444,7 @@ void main() {
       expect(p.xpThisWeek(nowOverride: wed), 50);
     });
 
-    test('streak increments on consecutive days, resets after a gap',
-        () async {
+    test('streak increments on consecutive days, resets after a gap', () async {
       SharedPreferences.setMockInitialValues({});
       final p = UserProgress();
       final day1 = DateTime(2026, 3, 16, 10);
@@ -468,8 +473,17 @@ void main() {
       );
       final ids =
           allAchievements.where((b) => b.unlocked(active)).map((b) => b.id);
-      expect(ids,
-          containsAll(['xp100', 'xp500', 'words10', 'words50', 'streak3', 'gamer', 'challenge1']));
+      expect(
+          ids,
+          containsAll([
+            'xp100',
+            'xp500',
+            'words10',
+            'words50',
+            'streak3',
+            'gamer',
+            'challenge1'
+          ]));
       expect(ids, isNot(contains('xp1500')));
     });
 
@@ -480,8 +494,7 @@ void main() {
           ProgressBackup.parse(
               '{"app":"LingoForge","version":1,"data":{"lf_xp":42}}'),
           isNotNull);
-      expect(
-          ProgressBackup.parse('{"app":"LingoForge","data":{"unknown":1}}'),
+      expect(ProgressBackup.parse('{"app":"LingoForge","data":{"unknown":1}}'),
           isNull);
     });
   });

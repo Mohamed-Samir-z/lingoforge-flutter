@@ -14,8 +14,14 @@ class ThemeController extends ChangeNotifier {
   bool get loaded => _loaded;
 
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    switch (prefs.getString(_prefsKey)) {
+    String? saved;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      saved = prefs.getString(_prefsKey);
+    } catch (_) {
+      saved = null; // قيمة تالفة/نوع غلط: نكمل بالافتراضي بدل الانهيار
+    }
+    switch (saved) {
       case 'light':
         _mode = ThemeMode.light;
       case 'dark':
@@ -31,8 +37,12 @@ class ThemeController extends ChangeNotifier {
     if (_mode == mode) return;
     _mode = mode;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefsKey, mode.name);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey, mode.name);
+    } catch (_) {
+      // الاختيار شغال في الجلسة حتى لو الحفظ فشل
+    }
   }
 
   /// بيلف بين الأوضاع: فاتح ← غامق ← حسب الجهاز ← فاتح...

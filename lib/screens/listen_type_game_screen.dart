@@ -9,6 +9,7 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/sound_service.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
 
@@ -42,6 +43,8 @@ class _ListenTypeGameScreenState extends State<ListenTypeGameScreen> {
   bool? _feedbackCorrect;
   bool _finished = false;
   final Set<String> _shownWords = {};
+  final ActionGuard _nextGuard = ActionGuard();
+  int _roundToken = 0;
 
   String get _level => widget.progress.level ?? 'A1';
 
@@ -49,7 +52,11 @@ class _ListenTypeGameScreenState extends State<ListenTypeGameScreen> {
   void initState() {
     super.initState();
     _newRound();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _speak());
+    final token = _roundToken;
+    final word = _entry.word;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && token == _roundToken && _entry.word == word) _speak();
+    });
   }
 
   @override
@@ -64,8 +71,10 @@ class _ListenTypeGameScreenState extends State<ListenTypeGameScreen> {
     var fresh = pool.where((e) => !_shownWords.contains(e.word)).toList();
     if (fresh.isEmpty) {
       _shownWords.clear();
-      fresh = pool;
+      fresh = pool.where((e) => e.word != _entry.word).toList();
+      if (fresh.isEmpty) fresh = pool;
     }
+    _roundToken++;
     _entry = fresh[_random.nextInt(fresh.length)];
     _shownWords.add(_entry.word);
     _controller.clear();
@@ -75,16 +84,18 @@ class _ListenTypeGameScreenState extends State<ListenTypeGameScreen> {
   void _speak() => widget.ttsService.pronounce(_entry.word);
 
   Future<void> _check() async {
-    if (_feedbackCorrect != null) return;
-    final correct = _controller.text.trim().toLowerCase() ==
-        _entry.word.toLowerCase();
+    if (_feedbackCorrect != null || _finished) return;
+    if (_controller.text.trim().isEmpty) return;
+    final entry = _entry;
+    final correct =
+        _controller.text.trim().toLowerCase() == entry.word.toLowerCase();
     setState(() {
       _feedbackCorrect = correct;
       if (correct) _score += 10;
     });
     if (correct) {
       SoundService.instance.correct();
-      await widget.progress.markLearned(_entry.word);
+      await widget.progress.markLearned(entry.word);
       await widget.progress.addReward(xpGain: 10, pointsGain: 5);
       widget.onProgressChanged();
     } else {
@@ -93,6 +104,7 @@ class _ListenTypeGameScreenState extends State<ListenTypeGameScreen> {
   }
 
   void _next() {
+    if (!_nextGuard.tryAcquire() || _finished) return;
     if (_round >= _totalRounds) {
       widget.progress.recordBestScore('listen', _score);
       setState(() => _finished = true);
@@ -102,7 +114,11 @@ class _ListenTypeGameScreenState extends State<ListenTypeGameScreen> {
         _round++;
         _newRound();
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) => _speak());
+      final token = _roundToken;
+      final word = _entry.word;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && token == _roundToken && _entry.word == word) _speak();
+      });
     }
   }
 
@@ -114,7 +130,11 @@ class _ListenTypeGameScreenState extends State<ListenTypeGameScreen> {
       _shownWords.clear();
       _newRound();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _speak());
+    final token = _roundToken;
+    final word = _entry.word;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && token == _roundToken && _entry.word == word) _speak();
+    });
   }
 
   @override
@@ -138,8 +158,7 @@ class _ListenTypeGameScreenState extends State<ListenTypeGameScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(s.roundLabel(_round),
-                style: theme.textTheme.titleMedium),
+            Text(s.roundLabel(_round), style: theme.textTheme.titleMedium),
             Text('${s.score}: $_score', style: theme.textTheme.titleMedium),
           ],
         ),

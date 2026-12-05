@@ -193,25 +193,83 @@ final List<Achievement> allAchievements = [
   ),
 ];
 
-/// بيرجع الشارات اللي اتفتحت جديد من آخر مرة اتشافت، وبيعلّمها
-/// كمتشافة. أول تشغيل بيعلّم الكل كمتشاف من غير احتفال رجعي.
+/// تتبّع الشارات اللي اتشافت.
+///
+/// القراءة دفاعية: قيمة من نوع غلط لا تكسر البدء ولا تُمسح؛
+/// في الحالة دي بنرجّع قائمة فارغة من غير كتابة (لا احتفال
+/// رجعي ولا حذف صامت) لحد ما تتصلح القيمة أو تُستورد نسخة سليمة.
+///
+/// [pendingUnlocked] لا يعلّم الشارات كمتشافة — التعليم بيحصل
+/// بـ [markSeen] بعد العرض الفعلي على المستخدم بس.
+/// أول تشغيل بيعلّم الكل كمتشاف من غير احتفال رجعي.
 class BadgeTracker {
-  static const _seenKey = 'lf_badges_seen';
+  static const seenKey = 'lf_badges_seen';
+  static const int _maxSeen = 100;
 
-  static Future<List<Achievement>> newlyUnlocked(UserProgress p) async {
-    final prefs = await SharedPreferences.getInstance();
-    final seen = prefs.getStringList(_seenKey);
-    final unlockedNow = allAchievements.where((b) => b.unlocked(p)).toList();
-    if (seen == null) {
-      await prefs.setStringList(
-          _seenKey, unlockedNow.map((b) => b.id).toList());
+  /// null = أول تشغيل (المفتاح غائب)،
+  /// قائمة = القيم السليمة، و[_corrupt] = قيمة موجودة لكن فاسدة النوع.
+  static const Object _corrupt = Object();
+
+  static Future<Object?> _readSeen(SharedPreferences prefs) async {
+    final raw = prefs.get(seenKey);
+    if (raw == null) return null;
+    if (raw is! List) return _corrupt;
+    final seen = <String>[];
+    for (final item in raw) {
+      if (item is! String) continue;
+      final id = item.trim();
+      if (id.isEmpty || id.length > 50 || seen.contains(id)) continue;
+      seen.add(id);
+      if (seen.length >= _maxSeen) break;
+    }
+    return seen;
+  }
+
+  /// الشارات المفتوحة ولسه ما اتشافتش، من غير تعليمها كمتشافة.
+  static Future<List<Achievement>> pendingUnlocked(UserProgress p) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final seen = await _readSeen(prefs);
+      final unlockedNow = allAchievements.where((b) => b.unlocked(p)).toList();
+      if (seen == null) {
+        await prefs.setStringList(
+            seenKey, unlockedNow.map((b) => b.id).toList());
+        return [];
+      }
+      if (identical(seen, _corrupt)) return [];
+      final seenIds = seen as List<String>;
+      return unlockedNow.where((b) => !seenIds.contains(b.id)).toList();
+    } catch (_) {
       return [];
     }
-    final fresh =
-        unlockedNow.where((b) => !seen.contains(b.id)).toList();
+  }
+
+  /// تعليم شارات كمتشافة بعد عرضها فعليًا على المستخدم.
+  static Future<void> markSeen(Iterable<String> ids) async {
+    final clean = ids
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty && id.length <= 50)
+        .toSet();
+    if (clean.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final seen = await _readSeen(prefs);
+      if (identical(seen, _corrupt)) return; // لا نمسح قيمة فاسدة صامتًا
+      final merged = <String>[...(seen as List<String>? ?? const [])];
+      for (final id in clean) {
+        if (!merged.contains(id)) merged.add(id);
+      }
+      await prefs.setStringList(seenKey, merged.take(_maxSeen).toList());
+    } catch (_) {
+      // فشل التعليم يعني الاحتفال هيتكرر مرة، مش كسر للتطبيق.
+    }
+  }
+
+  /// توافق مع الاستدعاءات القديمة: بيجيب الجديد ويعلّمه فورًا.
+  static Future<List<Achievement>> newlyUnlocked(UserProgress p) async {
+    final fresh = await pendingUnlocked(p);
     if (fresh.isNotEmpty) {
-      await prefs.setStringList(
-          _seenKey, [...seen, ...fresh.map((b) => b.id)]);
+      await markSeen(fresh.map((b) => b.id));
     }
     return fresh;
   }

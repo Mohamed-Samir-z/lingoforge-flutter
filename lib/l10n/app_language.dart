@@ -134,15 +134,17 @@ class AppStrings {
   String get welcomeBody => _p(
       'A quick test of 24 questions (vocabulary and grammar), from easy to hard, '
       'so we can find your English level and tune the words and games exactly to it. '
-      'Answer as best you can — if you are not sure, pick the closest answer.',
+      'Answer as best you can — if you do not know an answer, tap "I don\'t know" instead of guessing. '
+      'The result is an in-app estimate to tune your content, not an official certificate.',
       'هنعمل اختبار سريع من ٢٤ سؤال (مفردات وقواعد) من الأسهل للأصعب، '
       'عشان نعرف مستواك في الإنجليزي ونظبط الكلمات والألعاب على مستواك بالظبط. '
-      'جاوب على قد ما تقدر، ولو مش عارف سؤال اختار الأقرب ليك.');
+      'جاوب على قد ما تقدر، ولو مش عارف سؤال دوس «مش عارف» بدل ما تخمّن. '
+      'النتيجة تقدير داخل التطبيق لضبط المحتوى، مش شهادة رسمية.');
   String get startTest => _p('Start the test', 'ابدأ الاختبار');
   String questionOf(int current, int total) =>
       _p('Question $current of $total', 'سؤال $current من $total');
-  String resultLevel(String level) =>
-      _p('Your level is $level 🎉', 'مستواك $level 🎉');
+  String resultLevel(String level) => _p(
+      'Your estimated level is $level 🎉', 'مستواك التقديري $level 🎉');
   String correctCount(int correct, int total) => _p(
       'You answered $correct of $total questions correctly.',
       'جاوبت صح على $correct من $total سؤال.');
@@ -265,8 +267,8 @@ class AppStrings {
       'مراجعة ذكية بترجّعلك الكلمات قبل ما تنساها — وكلمة يومية وعبارات وتدريب نطق.');
   String get ob3Title => _p('Play and earn', 'العب واكسب');
   String get ob3Body => _p(
-      'Five games, a daily challenge, XP and streaks. A few minutes a day is all it takes.',
-      'خمس ألعاب وتحدي يومي ونقاط XP وأيام التزام. دقايق كل يوم وخلاص.');
+      'Eight games, a daily challenge, XP and streaks. A few minutes a day is all it takes.',
+      'ثماني ألعاب وتحدي يومي ونقاط XP وأيام التزام. دقايق كل يوم وخلاص.');
 
   // الرئيسية
   String get todaysWord => _p("Today's word", 'كلمة النهاردة');
@@ -341,8 +343,8 @@ class AppStrings {
   // مشاركة وتذكير
   String get shareResult => _p('Share my result', 'شارك نتيجتي');
   String shareText(String level) => _p(
-      'My English level on LingoForge is $level! 🎉 Learn English at your level too.',
-      'مستواي في الإنجليزي على LingoForge هو $level! 🎉 اتعلّم إنجليزي على مستواك انت كمان.');
+      'My estimated English level on LingoForge is $level! 🎉 Learn English at your level too.',
+      'مستواي التقديري في الإنجليزي على LingoForge هو $level! 🎉 اتعلّم إنجليزي على مستواك انت كمان.');
   String get reminderTitle => _p('Daily reminder', 'تذكير يومي');
   String get reminderOn =>
       _p('We will remind you every day at 7 PM', 'هنفكّرك كل يوم الساعة ٧ بالليل');
@@ -419,5 +421,50 @@ class AppStrings {
   String get recentSearches => _p('Recent searches', 'عمليات بحث أخيرة');
   String get catHealth => _p('Health', 'صحة ودكاترة');
   String get catPhone => _p('Phone & Internet', 'موبايل ونت');
-  String get aboutVersion => _p('LingoForge v1.4.0 — made with 🦉', 'LingoForge v1.4.0 — اتعمل بـ 🦉');
+  String get aboutVersion => _p('LingoForge v1.5.0 — made with 🦉', 'LingoForge v1.5.0 — اتعمل بـ 🦉');
+
+  // ---------- إضافات v1.5.0 ----------
+  // اختبار تحديد المستوى: «مش عارف» والتقدير الداخلي
+  String get iDontKnow => _p("I don't know", 'مش عارف');
+  String get iDontKnowHint => _p(
+      'No points for this question, and no extra penalty — it just keeps the estimate honest.',
+      'مفيش نقاط على السؤال ده، ومفيش عقوبة زيادة — بس بيخلي التقدير أدق.');
+  String get unknownFeedback =>
+      _p("No problem — that's useful too!", 'ولا يهمك — دي معلومة مفيدة برضه!');
+  String get placementEstimateNote => _p(
+      'This is an in-app estimate to tune your words and games, not an official CEFR certificate.',
+      'ده تقدير داخل التطبيق عشان نظبط الكلمات والألعاب على مستواك، مش شهادة CEFR رسمية.');
+  String get unknownReviewLabel => _p('You skipped this one', 'دي عدّيتها بـ«مش عارف»');
+
+  // XP مقابل Points
+  String get xpPointsNote => _p(
+      'XP shows your learning progress and counts toward your weekly goal. Points are a reward balance you collect as you play; they do not change your level.',
+      'الـ XP بيبيّن تقدّمك في التعلم وبيتحسب في هدفك الأسبوعي. النقاط رصيد مكافآت بتجمعه وانت بتلعب، ومبتغيّرش مستواك.');
+
+  // أقسام الرئيسية وأفضل النتائج
+  String get appSection => _p('App', 'التطبيق');
+  String get bestScoresNote => _p(
+      'Each game is scored in its own way, so these are listed per game — not ranked against each other.',
+      'كل لعبة ليها طريقة حساب مختلفة، فالنتائج معروضة لكل لعبة لوحدها — مش مترتبة ضد بعض.');
+  String bestScoreUnit(String gameKey) {
+    switch (gameKey) {
+      case 'hangman':
+        return _p('wins in total', 'مرات فوز إجمالًا');
+      case 'speed':
+        return _p('correct in 60 seconds', 'إجابة صح في 60 ثانية');
+      default:
+        return _p('points', 'نقطة');
+    }
+  }
+
+  // خصوصية الشبكة والنسخة الاحتياطية والإشعارات
+  String get dictionaryNetworkNote => _p(
+      'Dictionary search sends the word you type to online dictionary and translation services. The built-in word bank works offline.',
+      'بحث القاموس بيبعت الكلمة اللي بتكتبها لخدمات قاموس وترجمة على النت. بنك الكلمات المدمج بيشتغل أوفلاين.');
+  String get backupPrivacyNote => _p(
+      'Your backup code contains your progress. Keep it private and only restore it on your own device.',
+      'كود النسخة الاحتياطية فيه تقدّمك. احفظه في مكان خاص ومتستوردوش غير على جهازك انت.');
+  String get notificationPermissionNote => _p(
+      'If notifications are blocked in your system settings, reminders will not arrive even when this is on.',
+      'لو الإشعارات مقفولة من إعدادات الجهاز، التذكير مش هيوصلك حتى لو المفتاح ده شغال.');
 }

@@ -59,11 +59,14 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
   String? _pronNote;
   int _pronAttempts = 0;
   final Set<String> _pronAwarded = {}; // كلمات خدت مكافأة النطق في الجلسة دي
+  // هوية محاولة النطق الحالية: أي نتيجة قديمة بتترفض.
+  final PronunciationSession _pronSession = PronunciationSession();
 
   String get _level => widget.progress.level ?? 'A1';
 
   @override
   void dispose() {
+    _pronSession.invalidate();
     _speech.cancel();
     super.dispose();
   }
@@ -79,7 +82,9 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
     var pool = wordsForLevel(_level);
     if (pool.isEmpty) pool = wordBank;
     // فضّل الكلمات اللي لسه متعلمتش
-    final fresh = pool.where((e) => !widget.progress.learnedWords.contains(e.word)).toList();
+    final fresh = pool
+        .where((e) => !widget.progress.learnedWords.contains(e.word))
+        .toList();
     final source = fresh.isNotEmpty ? fresh : pool;
     return source[_random.nextInt(source.length)];
   }
@@ -98,8 +103,11 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
   }
 
   void _nextWord() {
+    // إبطال محاولة النطق الحالية وإيقاف التسجيل قبل الانتقال،
+    // عشان نتيجة قديمة متقارنش بالكلمة الجديدة.
+    _pronSession.invalidate();
     if (_listening) {
-      _speech.stop();
+      _speech.cancel();
       _listening = false;
     }
     setState(() {
@@ -118,20 +126,26 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
   Future<void> _toggleListen() async {
     final s = LanguageScope.of(context).strings;
     if (_listening) {
+      _pronSession.invalidate();
       await _speech.stop();
       if (mounted) setState(() => _listening = false);
       return;
     }
+    final word = _entry.word;
+    final token = _pronSession.begin(word);
     try {
       final available = await _speech.initialize(
         onStatus: (status) {
-          if ((status == 'done' || status == 'notListening') && mounted) {
+          if ((status == 'done' || status == 'notListening') &&
+              mounted &&
+              _pronSession.isCurrent(token, word)) {
             setState(() => _listening = false);
           }
         },
-        onError: (error) => _onSpeechError(error.errorMsg),
+        onError: (error) => _onSpeechError(error.errorMsg, token, word),
       );
-      if (!mounted) return;
+      // الكلمة اتغيرت أو الشاشة اتقفلت أثناء التهيئة: منبدأش تسجيل.
+      if (!mounted || !_pronSession.isCurrent(token, word)) return;
       if (!available) {
         setState(() {
           _sttAvailable = false;
@@ -148,8 +162,9 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
       });
       // وقّف أي صوت شغال قبل ما المايك يفتح
       await widget.ttsService.stop();
+      if (!mounted || !_pronSession.isCurrent(token, word)) return;
       await _speech.listen(
-        onResult: _onSpeechResult,
+        onResult: (result) => _onSpeechResult(result, token, word),
         listenOptions: SpeechListenOptions(
           localeId: 'en_US',
           partialResults: false,
@@ -158,7 +173,7 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
         ),
       );
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || !_pronSession.isCurrent(token, word)) return;
       setState(() {
         _listening = false;
         _sttAvailable = false;
@@ -167,19 +182,26 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
     }
   }
 
-  void _onSpeechError(String errorMsg) {
-    if (!mounted) return;
+  void _onSpeechError(String errorMsg, int token, String word) {
+    if (!mounted || !_pronSession.isCurrent(token, word)) return;
     final s = LanguageScope.of(context).strings;
     setState(() {
       _listening = false;
-      _pronNote = errorMsg.contains('permission')
-          ? s.pronPermission
-          : s.pronNoSpeech;
+      _pronNote =
+          errorMsg.contains('permission') ? s.pronPermission : s.pronNoSpeech;
     });
   }
 
-  Future<void> _onSpeechResult(SpeechRecognitionResult result) async {
-    if (!result.finalResult || !mounted) return;
+  Future<void> _onSpeechResult(
+      SpeechRecognitionResult result, int token, String word) async {
+    // نتيجة قديمة (كلمة تانية/محاولة تانية) لا تُقارن أبدًا
+    // بالكلمة الحالية ولا تمنح مكافأة.
+    if (!result.finalResult ||
+        !mounted ||
+        !_pronSession.isCurrent(token, word) ||
+        _entry.word != word) {
+      return;
+    }
     final heard = result.recognizedWords.trim();
     final s = LanguageScope.of(context).strings;
     setState(() => _listening = false);
@@ -187,7 +209,7 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
       setState(() => _pronNote = s.pronNoSpeech);
       return;
     }
-    final correct = pronunciationMatches(heard, _entry.word);
+    final correct = pronunciationMatches(heard, word);
     setState(() {
       _pronCorrect = correct;
       _heardText = heard;
@@ -201,9 +223,9 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
     }
     // النطق الصح بيعلّم الكلمة ويدي XP صغيرة — مرة واحدة لكل
     // كلمة في الجلسة (اختيار المستخدم: الإجابة الصح = اتعلمت)
-    if (correct && !_pronAwarded.contains(_entry.word)) {
-      _pronAwarded.add(_entry.word);
-      await widget.progress.markLearned(_entry.word);
+    if (correct && !_pronAwarded.contains(word)) {
+      _pronAwarded.add(word);
+      await widget.progress.markLearned(word);
       await widget.progress.addReward(xpGain: 5);
       widget.onProgressChanged();
       if (mounted) setState(() {});
@@ -222,151 +244,154 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-SizedBox(
-            width: double.infinity,
-            child:           GestureDetector(
-            onTap: () => setState(() => _revealed = !_revealed),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.96, end: 1).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: Card(
-                key: ValueKey(_entry.word),
-                color: theme.colorScheme.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    // لينجو بيفرح لما الكلمة تتعلم أو نطقها يبقى صح
-                    MascotReaction(
-                      mood: _pronCorrect == true
-                          ? MascotMood.celebrating
-                          : _pronCorrect == false
-                              ? MascotMood.sad
-                              : learned
-                                  ? MascotMood.happy
-                                  : MascotMood.normal,
-                      trigger: _pronAttempts,
-                      size: 64,
+            SizedBox(
+              width: double.infinity,
+              child: GestureDetector(
+                onTap: () => setState(() => _revealed = !_revealed),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale:
+                          Tween<double>(begin: 0.96, end: 1).animate(animation),
+                      child: child,
                     ),
-                    const SizedBox(height: 8),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        _entry.word,
-                        style: theme.textTheme.displaySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                  ),
+                  child: Card(
+                    key: ValueKey(_entry.word),
+                    color: theme.colorScheme.primaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          // لينجو بيفرح لما الكلمة تتعلم أو نطقها يبقى صح
+                          MascotReaction(
+                            mood: _pronCorrect == true
+                                ? MascotMood.celebrating
+                                : _pronCorrect == false
+                                    ? MascotMood.sad
+                                    : learned
+                                        ? MascotMood.happy
+                                        : MascotMood.normal,
+                            trigger: _pronAttempts,
+                            size: 64,
+                          ),
+                          const SizedBox(height: 8),
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              _entry.word,
+                              style: theme.textTheme.displaySmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${_entry.partOfSpeech} • ${_entry.level} • '
+                            '${s.category}: ${_entry.categoryLabel(lang.isArabic)}',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            // أثناء التسجيل زرار السماع مقفول — عشان صوت
+                            // التطبيق نفسه ميتلقطش في المايك ويتحسب نطق
+                            onPressed: _listening
+                                ? null
+                                : () => widget.ttsService.pronounce(_entry.word,
+                                    audioUrl: _audioUrl),
+                            icon: const Icon(Icons.volume_up),
+                            label: Text(s.listen),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: _toggleListen,
+                            icon: Icon(_listening ? Icons.mic : Icons.mic_none),
+                            label: Text(
+                                _listening ? s.listeningNow : s.sayItYourself),
+                          ),
+                          if (_sttAvailable == false) ...[
+                            const SizedBox(height: 6),
+                            Text(s.pronUnavailable,
+                                style: theme.textTheme.bodySmall),
+                          ],
+                          if (!_revealed) ...[
+                            const SizedBox(height: 16),
+                            Text(s.tapToReveal,
+                                style: theme.textTheme.bodySmall),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${_entry.partOfSpeech} • ${_entry.level} • '
-                      '${s.category}: ${_entry.categoryLabel(lang.isArabic)}',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      // أثناء التسجيل زرار السماع مقفول — عشان صوت
-                      // التطبيق نفسه ميتلقطش في المايك ويتحسب نطق
-                      onPressed: _listening
-                          ? null
-                          : () => widget.ttsService
-                              .pronounce(_entry.word, audioUrl: _audioUrl),
-                      icon: const Icon(Icons.volume_up),
-                      label: Text(s.listen),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: _sttAvailable == false ? null : _toggleListen,
-                      icon: Icon(_listening ? Icons.mic : Icons.mic_none),
-                      label: Text(_listening ? s.listeningNow : s.sayItYourself),
-                    ),
-                    if (_sttAvailable == false) ...[
-                      const SizedBox(height: 6),
-                      Text(s.pronUnavailable,
-                          style: theme.textTheme.bodySmall),
+                  ),
+                ),
+              ),
+            ),
+            if (_revealed) ...[
+              const SizedBox(height: 12),
+              _infoCard(
+                context,
+                title: s.definition,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(_entry.definitionEn,
+                      style: const TextStyle(fontSize: 16)),
+                ),
+              ),
+              _infoCard(
+                context,
+                title: s.arabicMeaning,
+                child: Text(_entry.meaningAr,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              _infoCard(
+                context,
+                title: s.example,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(_entry.exampleEn,
+                            style: const TextStyle(
+                                fontSize: 16, fontStyle: FontStyle.italic)),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.volume_up_outlined),
+                        onPressed: _listening
+                            ? null
+                            : () => widget.ttsService.speak(_entry.exampleEn),
+                      ),
                     ],
-                    if (!_revealed) ...[
-                      const SizedBox(height: 16),
-                      Text(s.tapToReveal, style: theme.textTheme.bodySmall),
-                    ],
-                  ],
+                  ),
                 ),
               ),
-              ),
-            ),
-          ),
-          ),
-          if (_revealed) ...[
-            const SizedBox(height: 12),
-            _infoCard(
-              context,
-              title: s.definition,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(_entry.definitionEn,
-                    style: const TextStyle(fontSize: 16)),
-              ),
-            ),
-            _infoCard(
-              context,
-              title: s.arabicMeaning,
-              child: Text(_entry.meaningAr,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.bold)),
-            ),
-            _infoCard(
-              context,
-              title: s.example,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(_entry.exampleEn,
-                          style: const TextStyle(
-                              fontSize: 16, fontStyle: FontStyle.italic)),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.volume_up_outlined),
-                      onPressed: _listening
-                          ? null
-                          : () => widget.ttsService.speak(_entry.exampleEn),
-                    ),
-                  ],
+            ],
+            if (_pronCorrect != null || _pronNote != null) ...[
+              const SizedBox(height: 12),
+              _pronFeedback(context),
+            ],
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _nextWord,
+                icon: const Icon(Icons.refresh, size: 22),
+                label: Text(s.anotherWord),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
-          ],
-          if (_pronCorrect != null || _pronNote != null) ...[
-            const SizedBox(height: 12),
-            _pronFeedback(context),
-          ],
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _nextWord,
-              icon: const Icon(Icons.refresh, size: 22),
-              label: Text(s.anotherWord),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(54),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
           ],
         ),
       ),
@@ -396,13 +421,26 @@ SizedBox(
         color: bg,
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Text(
-            correct
-                ? s.pronSuccess
-                : '${s.heardYou(_heardText ?? '')}\n${s.wrongFeedback}',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(color: fg, fontWeight: FontWeight.bold),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                correct
+                    ? s.pronSuccess
+                    : '${s.heardYou(_heardText ?? '')}\n${s.wrongFeedback}',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(color: fg, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                LanguageScope.of(context).isArabic
+                    ? 'ده فحص تعرّف صوتي بسيط، مش تقييم نطق احترافي.'
+                    : 'This is a simple speech-recognition check, not a professional pronunciation assessment.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(color: fg),
+              ),
+            ],
           ),
         ),
       ),

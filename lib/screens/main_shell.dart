@@ -39,6 +39,9 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  // التبويبات بتتبني أول مرة تتفتح بس (أداء بدء أخف)،
+  // وبعدها حالتها بتفضل محفوظة في IndexedStack.
+  final Set<int> _visited = {0};
 
   @override
   Widget build(BuildContext context) {
@@ -69,11 +72,24 @@ class _MainShellState extends State<MainShell> {
       StatsScreen(progress: widget.progress),
     ];
     return Scaffold(
-      body: IndexedStack(index: _index, children: tabs),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            if (_visited.contains(i))
+              // أنيميشن التبويبات المخفية (لينجو مثلًا) بتقف.
+              TickerMode(enabled: i == _index, child: tabs[i])
+            else
+              const SizedBox.shrink(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) {
-          setState(() => _index = i);
+          setState(() {
+            _index = i;
+            _visited.add(i);
+          });
           widget.onProgressChanged();
         },
         destinations: [
@@ -81,21 +97,25 @@ class _MainShellState extends State<MainShell> {
             icon: const Icon(Icons.home_outlined),
             selectedIcon: const Icon(Icons.home),
             label: s.navHome,
+            tooltip: s.navHome,
           ),
           NavigationDestination(
             icon: const Icon(Icons.menu_book_outlined),
             selectedIcon: const Icon(Icons.menu_book),
             label: s.navLearn,
+            tooltip: s.navLearn,
           ),
           NavigationDestination(
             icon: const Icon(Icons.sports_esports_outlined),
             selectedIcon: const Icon(Icons.sports_esports),
             label: s.navGames,
+            tooltip: s.navGames,
           ),
           NavigationDestination(
             icon: const Icon(Icons.bar_chart_outlined),
             selectedIcon: const Icon(Icons.bar_chart),
             label: s.navProgress,
+            tooltip: s.navProgress,
           ),
         ],
       ),

@@ -9,6 +9,7 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/sound_service.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
 
@@ -37,8 +38,9 @@ class _SentenceGameScreenState extends State<SentenceGameScreen> {
   final Random _random = Random();
 
   late WordEntry _entry;
-  late String _blanked;
+  late SentenceBlank _blank;
   late List<String> _options;
+  final ActionGuard _nextGuard = ActionGuard();
   String? _selected;
   int _round = 1;
   int _score = 0;
@@ -53,35 +55,30 @@ class _SentenceGameScreenState extends State<SentenceGameScreen> {
     _newRound();
   }
 
-  /// الجملة بعد إخفاء الكلمة الهدف — أو null لو المثال مش بيحتويها.
-  String? _blankedFor(WordEntry e) {
-    final pattern = RegExp(RegExp.escape(e.word), caseSensitive: false);
-    if (!pattern.hasMatch(e.exampleEn)) return null;
-    return e.exampleEn.replaceFirst(pattern, '______');
-  }
-
   void _newRound() {
+    // بس الكلمات اللي مثالها بيحتويها كـ token كامل أو صيغة
+    // مصروفة منتظمة — مفيش إخفاء substring ينتج ______s.
     final pool = wordsUpToLevel(_level)
-        .where((e) => _blankedFor(e) != null)
+        .where((e) => sentenceBlankFor(e) != null)
         .toList();
     var fresh = pool.where((e) => !_shownWords.contains(e.word)).toList();
     if (fresh.isEmpty) {
       _shownWords.clear();
-      fresh = pool;
+      fresh = pool.where((e) => e.word != _entry.word).toList();
+      if (fresh.isEmpty) fresh = pool;
     }
     _entry = fresh[_random.nextInt(fresh.length)];
     _shownWords.add(_entry.word);
-    _blanked = _blankedFor(_entry)!;
-    final others = pool.where((e) => e.word != _entry.word).toList()
-      ..shuffle(_random);
-    _options = [_entry.word, ...others.take(3).map((e) => e.word)]
-      ..shuffle(_random);
+    _blank = sentenceBlankFor(_entry)!;
+    _options = buildSentenceOptions(_entry, _blank, pool,
+        random: _random, fallbackPool: wordBank);
     _selected = null;
   }
 
   Future<void> _answer(String word) async {
     if (_selected != null || _finished) return;
-    final correct = word == _entry.word;
+    // بنقبل الصيغة المعروضة في الجملة والصيغة الأساسية.
+    final correct = _blank.isAccepted(word, _entry.word);
     setState(() {
       _selected = word;
       if (correct) _score += 10;
@@ -98,6 +95,7 @@ class _SentenceGameScreenState extends State<SentenceGameScreen> {
   }
 
   void _next() {
+    if (!_nextGuard.tryAcquire() || _finished) return;
     if (_round >= _totalRounds) {
       widget.progress.recordBestScore('sentence', _score);
       setState(() => _finished = true);
@@ -153,7 +151,7 @@ class _SentenceGameScreenState extends State<SentenceGameScreen> {
             child: Directionality(
               textDirection: TextDirection.ltr,
               child: Text(
-                _blanked,
+                _blank.blanked,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.w600, height: 1.4),
@@ -173,7 +171,7 @@ class _SentenceGameScreenState extends State<SentenceGameScreen> {
             )),
         if (_selected != null) ...[
           const SizedBox(height: 8),
-          _feedbackCard(context, _selected == _entry.word),
+          _feedbackCard(context, _blank.isAccepted(_selected!, _entry.word)),
         ],
       ],
     );
@@ -183,7 +181,7 @@ class _SentenceGameScreenState extends State<SentenceGameScreen> {
     final theme = Theme.of(context);
     Color? bg;
     if (_selected != null) {
-      if (word == _entry.word) {
+      if (_blank.isAccepted(word, _entry.word)) {
         bg = theme.feedback.successContainer;
       } else if (word == _selected) {
         bg = theme.colorScheme.errorContainer;
@@ -218,7 +216,7 @@ class _SentenceGameScreenState extends State<SentenceGameScreen> {
         child: Column(
           children: [
             Text(
-              correct ? s.correctMsg : s.wrongMsg(_entry.word),
+              correct ? s.correctMsg : s.wrongMsg(_blank.answerForm),
               style: TextStyle(
                   fontSize: 18, fontWeight: FontWeight.bold, color: fg),
               textAlign: TextAlign.center,

@@ -31,128 +31,134 @@ class GamesScreen extends StatelessWidget {
   });
 
   Future<void> _open(BuildContext context, Widget screen) async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => screen));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
     onProgressChanged();
   }
 
   @override
   Widget build(BuildContext context) {
     final s = LanguageScope.of(context).strings;
+    final tiles = _tiles(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.gamesSection)),
       body: AppBackground(
-        child: ListView(
+        child: ListView.builder(
           padding: const EdgeInsets.all(16),
-          children: [
-            FeatureTile(
-              icon: Icons.psychology,
-              title: s.guessGameTitle,
-              subtitle: s.guessGameSubtitle,
-              onTap: () => _open(
-                context,
-                GuessGameScreen(
-                  progress: progress,
-                  dictService: dictService,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            FeatureTile(
-              icon: Icons.sports_esports,
-              title: s.hangmanTitle,
-              subtitle: s.hangmanSubtitle,
-              onTap: () => _open(
-                context,
-                HangmanScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            FeatureTile(
-              icon: Icons.shuffle,
-              title: s.scrambleTitle,
-              subtitle: s.scrambleSubtitle,
-              onTap: () => _open(
-                context,
-                WordScrambleScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            FeatureTile(
-              icon: Icons.translate,
-              title: s.meaningMatchTitle,
-              subtitle: s.meaningMatchSubtitle,
-              onTap: () => _open(
-                context,
-                MeaningMatchScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            FeatureTile(
-              icon: Icons.hearing,
-              title: s.listenTypeTitle,
-              subtitle: s.listenTypeSubtitle,
-              onTap: () => _open(
-                context,
-                ListenTypeGameScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            FeatureTile(
-              icon: Icons.fact_check,
-              title: s.trueFalseTitle,
-              subtitle: s.trueFalseSubtitle,
-              onTap: () => _open(
-                context,
-                TrueFalseGameScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            FeatureTile(
-              icon: Icons.edit_note,
-              title: s.sentenceTitle,
-              subtitle: s.sentenceSubtitle,
-              onTap: () => _open(
-                context,
-                SentenceGameScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-            FeatureTile(
-              icon: Icons.timer,
-              title: s.speedTitle,
-              subtitle: s.speedSubtitle,
-              onTap: () => _open(
-                context,
-                SpeedGameScreen(
-                  progress: progress,
-                  ttsService: ttsService,
-                  onProgressChanged: onProgressChanged,
-                ),
-              ),
-            ),
-          ],
+          itemCount: tiles.length,
+          itemBuilder: (context, i) => tiles[i],
         ),
       ),
     );
+  }
+
+  List<Widget> _tiles(BuildContext context) {
+    final s = LanguageScope.of(context).strings;
+    return [
+      FeatureTile(
+        icon: Icons.psychology,
+        title: s.guessGameTitle,
+        subtitle: s.guessGameSubtitle,
+        onTap: () => _open(
+          context,
+          GuessGameScreen(
+            progress: progress,
+            dictService: dictService,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+          ),
+        ),
+      ),
+      FeatureTile(
+        icon: Icons.sports_esports,
+        title: s.hangmanTitle,
+        subtitle: s.hangmanSubtitle,
+        onTap: () => _open(
+          context,
+          HangmanScreen(
+            progress: progress,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+          ),
+        ),
+      ),
+      FeatureTile(
+        icon: Icons.shuffle,
+        title: s.scrambleTitle,
+        subtitle: s.scrambleSubtitle,
+        onTap: () => _open(
+          context,
+          WordScrambleScreen(
+            progress: progress,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+          ),
+        ),
+      ),
+      FeatureTile(
+        icon: Icons.translate,
+        title: s.meaningMatchTitle,
+        subtitle: s.meaningMatchSubtitle,
+        onTap: () => _open(
+          context,
+          MeaningMatchScreen(
+            progress: progress,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+          ),
+        ),
+      ),
+      FeatureTile(
+        icon: Icons.hearing,
+        title: s.listenTypeTitle,
+        subtitle: s.listenTypeSubtitle,
+        onTap: () => _open(
+          context,
+          ListenTypeGameScreen(
+            progress: progress,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+          ),
+        ),
+      ),
+      FeatureTile(
+        icon: Icons.fact_check,
+        title: s.trueFalseTitle,
+        subtitle: s.trueFalseSubtitle,
+        onTap: () => _open(
+          context,
+          TrueFalseGameScreen(
+            progress: progress,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+          ),
+        ),
+      ),
+      FeatureTile(
+        icon: Icons.edit_note,
+        title: s.sentenceTitle,
+        subtitle: s.sentenceSubtitle,
+        onTap: () => _open(
+          context,
+          SentenceGameScreen(
+            progress: progress,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+          ),
+        ),
+      ),
+      FeatureTile(
+        icon: Icons.timer,
+        title: s.speedTitle,
+        subtitle: s.speedSubtitle,
+        onTap: () => _open(
+          context,
+          SpeedGameScreen(
+            progress: progress,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+          ),
+        ),
+      ),
+    ];
   }
 }

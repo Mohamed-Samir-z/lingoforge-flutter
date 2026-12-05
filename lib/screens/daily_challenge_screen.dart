@@ -8,6 +8,7 @@ import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../services/sound_service.dart';
 
@@ -49,6 +50,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
   int _correct = 0;
   bool _finished = false;
   bool _awarded = false;
+  final ActionGuard _nextGuard = ActionGuard();
 
   @override
   void initState() {
@@ -67,24 +69,24 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
     for (var i = 0; i < 5 && i < picked.length; i++) {
       final entry = picked[i];
       final kind = i % 5 == 2 ? 2 : (i % 5 == 4 ? 4 : (i.isEven ? 0 : 1));
-      // اختيارات غلط من نفس المستوى أو اللي قبله
-      final others = pool.where((e) => e.word != entry.word).toList()
-        ..shuffle(rnd);
-      final distractors = others.take(3).toList();
+      // اختيارات فريدة نصيًا ودلاليًا، مفضّلة نفس التصنيف/النوع/المستوى.
       final List<String> options;
       final String correctText;
       switch (kind) {
         case 0:
         case 3:
           correctText = entry.meaningAr;
-          options = [correctText, ...distractors.map((e) => e.meaningAr)];
+          options = buildMeaningOptions(entry, pool,
+              random: rnd, fallbackPool: wordBank);
         default:
           correctText = entry.word;
-          options = [correctText, ...distractors.map((e) => e.word)];
+          options =
+              buildWordOptions(entry, pool, random: rnd, fallbackPool: wordBank)
+                  .map((e) => e.word)
+                  .toList();
       }
-      options.shuffle(rnd);
-      questions.add(
-          _ChallengeQ(entry, kind, options, options.indexOf(correctText)));
+      questions
+          .add(_ChallengeQ(entry, kind, options, options.indexOf(correctText)));
     }
     return questions;
   }
@@ -105,6 +107,8 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
   }
 
   Future<void> _next() async {
+    if (!_nextGuard.tryAcquire()) return;
+    if (_finished) return;
     if (_index < _questions.length - 1) {
       setState(() {
         _index++;
@@ -121,6 +125,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
       await widget.progress.markChallengeDone();
       widget.onProgressChanged();
     }
+    if (!mounted) return;
     setState(() => _finished = true);
     if (_correct == _questions.length) {
       SoundService.instance.levelUp();
@@ -234,8 +239,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(s.arabicMeaning,
-                        style: theme.textTheme.bodySmall),
+                    Text(s.arabicMeaning, style: theme.textTheme.bodySmall),
                   ] else if (q.kind == 1) ...[
                     Text(
                       q.entry.meaningAr,
@@ -245,13 +249,13 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                   ] else if (q.kind == 2) ...[
                     IconButton.filled(
                       iconSize: 40,
+                      tooltip: s.listen,
                       onPressed: () =>
                           widget.ttsService.pronounce(q.entry.word),
                       icon: const Icon(Icons.volume_up),
                     ),
                     const SizedBox(height: 6),
-                    Text(s.listenInstruction,
-                        style: theme.textTheme.bodySmall),
+                    Text(s.listenInstruction, style: theme.textTheme.bodySmall),
                   ] else ...[
                     Directionality(
                       textDirection: TextDirection.ltr,
@@ -294,9 +298,8 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
           if (_selected != null)
             FilledButton(
               onPressed: _next,
-              child: Text(_index < _questions.length - 1
-                  ? s.obNext
-                  : s.challengeDone),
+              child: Text(
+                  _index < _questions.length - 1 ? s.obNext : s.challengeDone),
             ),
         ],
       ),

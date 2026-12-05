@@ -10,6 +10,7 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/sound_service.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
 
@@ -44,6 +45,9 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
   List<String> _options = [];
   String? _picked;
   bool _pickedCorrect = false;
+  bool _answering = false;
+  int _roundToken = 0;
+  final Set<String> _shownWords = {};
 
   String get _level => widget.progress.level ?? 'A1';
 
@@ -54,6 +58,9 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
   }
 
   void _start() {
+    if (_started && !_finished) return;
+    _shownWords.clear();
+    _roundToken++;
     setState(() {
       _started = true;
       _finished = false;
@@ -63,8 +70,9 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
     });
     _next();
     _timer?.cancel();
+    final token = _roundToken;
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
+      if (!mounted || token != _roundToken || _finished) return;
       setState(() => _secondsLeft--);
       if (_secondsLeft <= 0) _finish();
     });
@@ -73,22 +81,33 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
   void _next() {
     final pool = wordsUpToLevel(_level);
     if (pool.length < 4) return;
-    final entry = pool[_random.nextInt(pool.length)];
-    final others = <String>{};
-    while (others.length < 3) {
-      final o = pool[_random.nextInt(pool.length)];
-      if (o.word != entry.word) others.add(o.meaningAr);
+    var fresh = pool.where((e) => !_shownWords.contains(e.word)).toList();
+    if (fresh.isEmpty) {
+      _shownWords.clear();
+      fresh = pool.where((e) => e.word != _current?.word).toList();
+      if (fresh.isEmpty) fresh = pool;
     }
+    final entry = fresh[_random.nextInt(fresh.length)];
+    _shownWords.add(entry.word);
+    _roundToken++;
     setState(() {
       _current = entry;
-      _options = [entry.meaningAr, ...others]..shuffle(_random);
+      // معانٍ فريدة نصيًا ودلاليًا: معنى الهدف مرة واحدة بس.
+      _options = buildMeaningOptions(entry, pool,
+          random: _random, fallbackPool: wordBank);
       _picked = null;
+      _answering = false;
     });
   }
 
   Future<void> _answer(String meaning) async {
-    if (_finished || _current == null || _picked != null) return;
-    final correct = meaning == _current!.meaningAr;
+    if (_finished || _current == null || _picked != null || _answering) {
+      return;
+    }
+    _answering = true;
+    final entry = _current!;
+    final token = _roundToken;
+    final correct = meaning == entry.meaningAr;
     setState(() {
       _picked = meaning;
       _pickedCorrect = correct;
@@ -97,14 +116,15 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
       SoundService.instance.correct();
       _correct++;
       _score += 10;
-      await widget.progress.markLearned(_current!.word);
+      await widget.progress.markLearned(entry.word);
       await widget.progress.addReward(xpGain: 2, pointsGain: 1);
       widget.onProgressChanged();
     } else {
       SoundService.instance.wrong();
     }
     await Future.delayed(const Duration(milliseconds: 350));
-    if (mounted && !_finished) _next();
+    // نتيجة قديمة (الوقت خلص أو بدأت جولة جديدة) متحرّكش اللعبة.
+    if (mounted && !_finished && token == _roundToken) _next();
   }
 
   void _finish() {
@@ -145,8 +165,7 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
           const LingoMascot(mood: MascotMood.happy, size: 110),
           const SizedBox(height: 16),
           Text(s.speedSubtitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium),
+              textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: _start,
@@ -171,8 +190,7 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
           children: [
             Chip(
               avatar: Icon(Icons.timer,
-                  size: 18,
-                  color: danger ? theme.colorScheme.error : null),
+                  size: 18, color: danger ? theme.colorScheme.error : null),
               label: Text(
                 s.secondsLeft(_secondsLeft),
                 style: TextStyle(
@@ -183,7 +201,8 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
             ),
             Chip(
               avatar: const Icon(Icons.check_circle, size: 18),
-              label: Text('$_correct', style: const TextStyle(fontWeight: FontWeight.bold)),
+              label: Text('$_correct',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -209,6 +228,7 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
         const SizedBox(height: 6),
         IconButton(
           icon: const Icon(Icons.volume_up),
+          tooltip: s.listen,
           onPressed: () => widget.ttsService.pronounce(entry.word),
         ),
         const SizedBox(height: 16),
@@ -233,9 +253,11 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
     return FilledButton.tonal(
       style: FilledButton.styleFrom(
         backgroundColor: bg,
+        disabledBackgroundColor: bg,
+        disabledForegroundColor: theme.colorScheme.onSurface,
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       ),
-      onPressed: () => _answer(meaning),
+      onPressed: _picked == null ? () => _answer(meaning) : null,
       child: Text(meaning, style: const TextStyle(fontSize: 17)),
     );
   }

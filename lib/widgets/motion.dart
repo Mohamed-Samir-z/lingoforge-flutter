@@ -2,6 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
+
+/// هل المستخدم مفعّل تقليل الحركة من إعدادات النظام؟
+bool reducedMotionOf(BuildContext context) =>
+    MediaQuery.of(context).disableAnimations;
+
 /// حركات دخول خفيفة وطفو ناعم — كلها مرسومة بالكود من غير أصول تقيلة.
 
 /// ظهور تدريجي مع صعود خفيف، يبدأ بعد [delay] من بناء الودجت.
@@ -28,15 +34,23 @@ class _EntranceFadeState extends State<EntranceFade>
   late final Animation<double> _curve =
       CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
 
+  bool _started = false;
+
   @override
-  void initState() {
-    super.initState();
-    if (widget.delay == Duration.zero) {
-      _controller.forward();
-    } else {
-      Future.delayed(widget.delay, () {
-        if (mounted) _controller.forward();
-      });
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reducedMotionOf(context)) {
+      // تقليل حركة: المحتوى يظهر فورًا بكامل وضوحه.
+      _controller.value = 1;
+    } else if (!_started) {
+      _started = true;
+      if (widget.delay == Duration.zero) {
+        _controller.forward();
+      } else {
+        Future.delayed(widget.delay, () {
+          if (mounted && !reducedMotionOf(context)) _controller.forward();
+        });
+      }
     }
   }
 
@@ -77,7 +91,20 @@ class _FloatingMascotState extends State<FloatingMascot>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2400),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // مفيش طفو مستمر مع تقليل الحركة (ولا استهلاك بطارية على الفاضي).
+    if (reducedMotionOf(context)) {
+      _controller.stop();
+      _controller.value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
   late final Animation<double> _curve =
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
 
@@ -116,7 +143,20 @@ class _FeedbackBadgeState extends State<FeedbackBadge>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 480),
-  )..forward();
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reducedMotionOf(context)) {
+      _controller.value = 1;
+    } else if (!_started) {
+      _started = true;
+      _controller.forward();
+    }
+  }
 
   @override
   void dispose() {
@@ -127,29 +167,41 @@ class _FeedbackBadgeState extends State<FeedbackBadge>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bg = widget.correct ? Colors.green.shade600 : theme.colorScheme.error;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final t = _controller.value;
-        final double scale = widget.correct
-            ? Curves.elasticOut.transform(t.clamp(0.0, 1.0))
-            : 1.0;
-        final double dx =
-            widget.correct ? 0 : math.sin(t * math.pi * 4) * 5 * (1 - t);
-        return Transform.translate(
-          offset: Offset(dx, 0),
-          child: Transform.scale(scale: scale, child: child),
-        );
-      },
-      child: Container(
-        width: widget.size,
-        height: widget.size,
-        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-        child: Icon(
-          widget.correct ? Icons.check : Icons.close,
-          color: Colors.white,
-          size: widget.size * 0.68,
+    final bg =
+        widget.correct ? theme.feedback.success : theme.colorScheme.error;
+    final fg =
+        widget.correct ? theme.feedback.onSuccess : theme.colorScheme.onError;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final label = widget.correct
+        ? (rtl ? 'إجابة صحيحة' : 'Correct answer')
+        : (rtl ? 'إجابة خاطئة' : 'Wrong answer');
+    return Semantics(
+      label: label,
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final t = _controller.value;
+            final double scale = widget.correct
+                ? Curves.elasticOut.transform(t.clamp(0.0, 1.0))
+                : 1.0;
+            final double dx =
+                widget.correct ? 0 : math.sin(t * math.pi * 4) * 5 * (1 - t);
+            return Transform.translate(
+              offset: Offset(dx, 0),
+              child: Transform.scale(scale: scale, child: child),
+            );
+          },
+          child: Container(
+            width: widget.size,
+            height: widget.size,
+            decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+            child: Icon(
+              widget.correct ? Icons.check : Icons.close,
+              color: fg,
+              size: widget.size * 0.68,
+            ),
+          ),
         ),
       ),
     );

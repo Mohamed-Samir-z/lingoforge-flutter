@@ -8,6 +8,7 @@ import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../services/sound_service.dart';
 
@@ -46,6 +47,10 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
   int _score = 0;
   bool? _feedbackCorrect; // null = لسه بيبني الكلمة
   bool _finished = false;
+  int _wrongAttempts = 0;
+  bool _checking = false;
+  bool _awarded = false;
+  final ActionGuard _nextGuard = ActionGuard();
 
   // كلمات ظهرت في الجلسة دي — مبتتكررش قبل ما المجموعة تخلص
   final Set<String> _shownWords = {};
@@ -60,9 +65,7 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
   }
 
   void _newRound() {
-    var pool = wordsUpToLevel(_level)
-        .where((e) => e.word.length >= 4)
-        .toList();
+    var pool = wordsUpToLevel(_level).where((e) => e.word.length >= 4).toList();
     if (pool.isEmpty) pool = wordsUpToLevel(_level);
     var fresh = pool.where((e) => !_shownWords.contains(e.word)).toList();
     if (fresh.isEmpty) {
@@ -72,18 +75,17 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
     }
     _entry = fresh[_random.nextInt(fresh.length)];
     _shownWords.add(_entry.word);
-    // نلخبط ترتيب الحروف — ونحاول ميطلعش نفس الكلمة الأصلية
-    _chipOrder = List<int>.generate(_word.length, (i) => i);
-    for (var attempt = 0; attempt < 10; attempt++) {
-      _chipOrder.shuffle(_random);
-      if (_chipOrder.asMap().entries.any((e) => e.key != e.value)) break;
-    }
+    // النص المخلوط الظاهر مختلف فعلًا عن الكلمة حتى مع حروف مكررة.
+    _chipOrder = scrambleOrder(_word, random: _random);
     _picked.clear();
     _feedbackCorrect = null;
+    _wrongAttempts = 0;
+    _checking = false;
+    _awarded = false;
   }
 
   void _tapChip(int chipPos) {
-    if (_feedbackCorrect == true || _finished) return;
+    if (_feedbackCorrect == true || _finished || _checking) return;
     final letterIndex = _chipOrder[chipPos];
     if (_picked.contains(letterIndex)) return;
     setState(() {
@@ -93,7 +95,7 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
   }
 
   void _clear() {
-    if (_feedbackCorrect == true) return;
+    if (_feedbackCorrect == true || _checking) return;
     setState(() {
       _picked.clear();
       _feedbackCorrect = null;
@@ -101,8 +103,15 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
   }
 
   Future<void> _check() async {
+    // منع double submit: ضغطة واحدة بس لكل محاولة، ومكافأة واحدة
+    // لكل جولة مهما اتكررت الضغطات.
+    if (_checking || _awarded || _finished) return;
+    if (_picked.length != _word.length) return;
+    _checking = true;
+    final entry = _entry;
     final built = _picked.map((i) => _word[i]).join();
     final correct = built.toLowerCase() == _word.toLowerCase();
+    if (!correct) _wrongAttempts++;
     setState(() => _feedbackCorrect = correct);
     if (correct) {
       SoundService.instance.correct();
@@ -110,15 +119,23 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
       SoundService.instance.wrong();
     }
     if (correct) {
-      _score += 10;
-      await widget.progress.markLearned(_entry.word);
-      await widget.progress.addReward(xpGain: 10, pointsGain: 5);
+      _awarded = true;
+      // المكافأة بتقل مع المحاولات الغلط (10/7/5/3) من غير صفر.
+      final reward = scrambleReward(_wrongAttempts);
+      _score += reward.score;
+      await widget.progress.markLearned(entry.word);
+      await widget.progress
+          .addReward(xpGain: reward.xp, pointsGain: reward.points);
       widget.onProgressChanged();
-      widget.ttsService.pronounce(_entry.word);
+      if (mounted && _entry.word == entry.word) {
+        widget.ttsService.pronounce(entry.word);
+      }
     }
+    _checking = false;
   }
 
   void _next() {
+    if (!_nextGuard.tryAcquire() || _finished || _checking) return;
     if (_round >= _totalRounds) {
       widget.progress.recordBestScore('scramble', _score);
       setState(() => _finished = true);
@@ -179,7 +196,9 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
                 : _feedbackCorrect!
                     ? MascotMood.happy
                     : MascotMood.sad,
-            trigger: _round * 100 + _picked.length + (_feedbackCorrect == null ? 0 : 50),
+            trigger: _round * 100 +
+                _picked.length +
+                (_feedbackCorrect == null ? 0 : 50),
             size: 76,
           ),
         ),
@@ -236,7 +255,8 @@ class _WordScrambleScreenState extends State<WordScrambleScreen> {
               final letterIndex = _chipOrder[chipPos];
               final used = _picked.contains(letterIndex);
               return ActionChip(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                 label: Text(
                   _word[letterIndex].toUpperCase(),
                   style: const TextStyle(
