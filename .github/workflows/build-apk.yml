@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,56 +28,103 @@ jobs:
           flutter-version: "3.24.5"
           cache: true
 
+      # Fail early and clearly if the checked-in widget sources are missing
+      # or no longer carry the contract the app relies on (package, shared
+      # preferences key, MainActivity launch target).
+      - name: Verify widget sources
+        run: |
+          set -euo pipefail
+          for f in ci/widget/TodaysWordWidget.kt \
+                   ci/widget/todays_word_widget.xml \
+                   ci/widget/todays_word_widget_info.xml; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing widget source file: $f"
+              exit 1
+            fi
+          done
+          grep -q '^package com\.example\.lingoforge_flutter$' ci/widget/TodaysWordWidget.kt \
+            || { echo "::error::TodaysWordWidget.kt package is not com.example.lingoforge_flutter"; exit 1; }
+          grep -q 'flutter\.lf_widget_word' ci/widget/TodaysWordWidget.kt \
+            || { echo "::error::TodaysWordWidget.kt does not read flutter.lf_widget_word"; exit 1; }
+          grep -q 'MainActivity::class\.java' ci/widget/TodaysWordWidget.kt \
+            || { echo "::error::TodaysWordWidget.kt does not open MainActivity"; exit 1; }
+          echo "Widget sources present and contract intact."
+
       # مجلدات المنصات (android/web) غير محفوظة في الريبو — بنولّدها هنا
       - name: Generate platform scaffolding
         run: flutter create --platforms=android,web --project-name lingoforge_flutter .
 
-      - name: Patch AndroidManifest (mic permission + speech service)
+      # Install the home-screen widget into the generated Android scaffold.
+      - name: Install home-screen widget
+        run: |
+          set -euo pipefail
+          KOTLIN_DIR=android/app/src/main/kotlin/com/example/lingoforge_flutter
+          mkdir -p "$KOTLIN_DIR" \
+                   android/app/src/main/res/layout \
+                   android/app/src/main/res/xml
+          cp ci/widget/TodaysWordWidget.kt "$KOTLIN_DIR/TodaysWordWidget.kt"
+          cp ci/widget/todays_word_widget.xml android/app/src/main/res/layout/todays_word_widget.xml
+          cp ci/widget/todays_word_widget_info.xml android/app/src/main/res/xml/todays_word_widget_info.xml
+          # Installed copies must be byte-identical to the checked-in sources.
+          cmp ci/widget/TodaysWordWidget.kt "$KOTLIN_DIR/TodaysWordWidget.kt"
+          cmp ci/widget/todays_word_widget.xml android/app/src/main/res/layout/todays_word_widget.xml
+          cmp ci/widget/todays_word_widget_info.xml android/app/src/main/res/xml/todays_word_widget_info.xml
+          echo "Widget installed into generated scaffold."
+
+      - name: Patch AndroidManifest (label, permissions, receivers, widget)
         run: |
           python3 - <<'PYEOF'
+          import re
+          import sys
+
           p = 'android/app/src/main/AndroidManifest.xml'
           x = open(p).read()
+
+          # App label must read LingoForge on the launcher.
+          x, n = re.subn(r'android:label="[^"]*"', 'android:label="LingoForge"', x, count=1)
+          if n != 1:
+              sys.exit('ERROR: android:label not found in AndroidManifest.xml')
+
           if 'RECORD_AUDIO' not in x:
               x = x.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application', 1)
           if 'RecognitionService' not in x:
               queries = '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'
               x = x.replace('</manifest>', queries + '</manifest>', 1)
+          # إشعارات التذكير اليومي (flutter_local_notifications)
           if 'POST_NOTIFICATIONS' not in x:
               x = x.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <application', 1)
           if 'ScheduledNotificationReceiver' not in x:
               receivers = '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver">\n            <intent-filter>\n                <action android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver.ACTION_TAPPED" />\n            </intent-filter>\n        </receiver>\n'
               x = x.replace('</application>', receivers + '    </application>', 1)
-          if 'android:label="LingoForge"' not in x:
-              x = x.replace('android:label="lingoforge_flutter"', 'android:label="LingoForge"', 1)
+          # Home-screen widget receiver registration.
+          if 'TodaysWordWidget' not in x:
+              widget_receiver = (
+                  '        <receiver android:name=".TodaysWordWidget" android:exported="true" android:label="LingoForge — Today\'s word">\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+                  '            </intent-filter>\n'
+                  '            <meta-data android:name="android.appwidget.provider" android:resource="@xml/todays_word_widget_info" />\n'
+                  '        </receiver>\n'
+              )
+              x = x.replace('</application>', widget_receiver + '    </application>', 1)
           open(p, 'w').write(x)
           print('AndroidManifest patched')
           PYEOF
 
-      - name: Add home-screen widget
-        run: |
-          mkdir -p android/app/src/main/kotlin/com/example/lingoforge_flutter android/app/src/main/res/layout android/app/src/main/res/xml
-          cp ci/widget/TodaysWordWidget.kt android/app/src/main/kotlin/com/example/lingoforge_flutter/
-          cp ci/widget/todays_word_widget.xml android/app/src/main/res/layout/
-          cp ci/widget/todays_word_widget_info.xml android/app/src/main/res/xml/
-          python3 - <<'PYEOF'
-          p = 'android/app/src/main/AndroidManifest.xml'
-          x = open(p).read()
-          if 'TodaysWordWidget' not in x:
-              receiver = '        <receiver android:exported="false" android:name=".TodaysWordWidget">\n            <intent-filter>\n                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n            </intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/todays_word_widget_info" />\n        </receiver>\n'
-              x = x.replace('</application>', receiver + '    </application>', 1)
-          open(p, 'w').write(x)
-          print('widget added')
-          PYEOF
-
+      # تفعيل core library desugaring — مطلوب لجدولة إشعارات flutter_local_notifications
       - name: Patch gradle (desugaring for notifications)
         run: |
           python3 - <<'PYEOF'
           import os
+          import sys
+
           kts = 'android/app/build.gradle.kts'
           groovy = 'android/app/build.gradle'
           if os.path.exists(kts):
               x = open(kts).read()
               if 'desugar' not in x.lower():
+                  if 'android {' not in x:
+                      sys.exit('ERROR: android block not found in build.gradle.kts')
                   x = x.replace('android {', 'android {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n        sourceCompatibility = JavaVersion.VERSION_1_8\n        targetCompatibility = JavaVersion.VERSION_1_8\n    }', 1)
                   x += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")\n}\n'
                   open(kts, 'w').write(x)
@@ -82,13 +132,65 @@ jobs:
           elif os.path.exists(groovy):
               x = open(groovy).read()
               if 'desugar' not in x.lower():
+                  if 'android {' not in x:
+                      sys.exit('ERROR: android block not found in build.gradle')
                   x = x.replace('android {', 'android {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n        sourceCompatibility JavaVersion.VERSION_1_8\n        targetCompatibility JavaVersion.VERSION_1_8\n    }', 1)
                   x += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n"
                   open(groovy, 'w').write(x)
               print('build.gradle patched')
           else:
-              print('no app gradle file found')
+              sys.exit('ERROR: no app gradle file found (build.gradle.kts / build.gradle)')
           PYEOF
+
+      # Hard verification of everything patched/installed above. Any
+      # mismatch fails the build instead of shipping a silently broken APK.
+      - name: Verify manifest, widget registration, applicationId, desugaring
+        run: |
+          set -euo pipefail
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          fail() { echo "::error::$1"; exit 1; }
+
+          grep -q 'android:label="LingoForge"' "$MANIFEST" \
+            || fail "App label is not LingoForge in $MANIFEST"
+          for perm in RECORD_AUDIO POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED; do
+            grep -q "android.permission.$perm" "$MANIFEST" \
+              || fail "Missing permission $perm in $MANIFEST"
+          done
+          grep -q 'android.speech.RecognitionService' "$MANIFEST" \
+            || fail "Missing speech RecognitionService query in $MANIFEST"
+          grep -q 'ScheduledNotificationReceiver' "$MANIFEST" \
+            || fail "ScheduledNotificationReceiver not registered in $MANIFEST"
+          grep -q 'ActionBroadcastReceiver' "$MANIFEST" \
+            || fail "ActionBroadcastReceiver not registered in $MANIFEST"
+
+          # Widget: files installed and receiver registered with provider meta-data.
+          for f in android/app/src/main/kotlin/com/example/lingoforge_flutter/TodaysWordWidget.kt \
+                   android/app/src/main/res/layout/todays_word_widget.xml \
+                   android/app/src/main/res/xml/todays_word_widget_info.xml; do
+            [ -f "$f" ] || fail "Widget file not installed: $f"
+          done
+          grep -q 'android:name=".TodaysWordWidget"' "$MANIFEST" \
+            || fail "TodaysWordWidget receiver not registered in $MANIFEST"
+          grep -q 'android.appwidget.action.APPWIDGET_UPDATE' "$MANIFEST" \
+            || fail "APPWIDGET_UPDATE action missing for TodaysWordWidget"
+          grep -q '@xml/todays_word_widget_info' "$MANIFEST" \
+            || fail "Widget provider meta-data (@xml/todays_word_widget_info) missing"
+
+          # applicationId must stay com.example.lingoforge_flutter so updates
+          # install over existing installs.
+          GRADLE_FILE=""
+          for f in android/app/build.gradle.kts android/app/build.gradle; do
+            if [ -f "$f" ]; then GRADLE_FILE="$f"; break; fi
+          done
+          [ -n "$GRADLE_FILE" ] || fail "No app gradle file found"
+          if ! grep -Eq 'applicationId[[:space:]]*=?[[:space:]]*"com\.example\.lingoforge_flutter"' "$GRADLE_FILE"; then
+            echo "applicationId lines found in $GRADLE_FILE:"
+            grep -n 'applicationId' "$GRADLE_FILE" || true
+            fail "applicationId is not com.example.lingoforge_flutter"
+          fi
+          grep -qi 'desugar' "$GRADLE_FILE" \
+            || fail "Core library desugaring not present in $GRADLE_FILE"
+          echo "Manifest, widget, applicationId and desugaring verified."
 
       - name: Get dependencies
         run: flutter pub get
@@ -96,32 +198,78 @@ jobs:
       - name: Generate app icons
         run: dart run flutter_launcher_icons
 
-      - name: Run tests
-        run: flutter test
-
+      # Analyze and tests are hard gates: a failure here fails the build.
       - name: Analyze
         run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
 
       - name: Build release APKs (split per ABI)
         run: flutter build apk --release --split-per-abi
 
-      # توقيع ثابت بمفتاح الإصدار الخاص بنا (Secrets) عشان التحديثات تتثبت فوق بعضها
-      - name: Sign APKs with release key
+      # توقيع ثابت بمفتاح الإصدار الخاص بنا (Secrets) عشان التحديثات تتثبت فوق بعضها.
+      # Every expected ABI APK must exist, be signed, and pass apksigner
+      # verify; any failure fails the build. Secret values are never printed.
+      - name: Sign APKs with release key and verify
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ]; then
+            echo "::error::Signing secrets KEYSTORE_B64 / KEYSTORE_PASSWORD are not set"
+            exit 1
+          fi
           echo -n "$KEYSTORE_B64" | base64 -d > /tmp/lingoforge-release.jks
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          for APK in build/app/outputs/flutter-apk/app-*-release.apk; do
-            OUT="${APK%.apk}-signed.apk"
-            "$BT/zipalign" -f -p 4 "$APK" /tmp/aligned.apk
-            "$BT/apksigner" sign --ks /tmp/lingoforge-release.jks --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$OUT" /tmp/aligned.apk
-            "$BT/apksigner" verify --print-certs "$OUT" | head -3
+          if [ ! -s /tmp/lingoforge-release.jks ]; then
+            echo "::error::Decoded keystore is empty"
+            exit 1
+          fi
+          OUT=build/app/outputs/flutter-apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            APK="$OUT/app-$abi-release.apk"
+            SIGNED="$OUT/app-$abi-release-signed.apk"
+            if [ ! -f "$APK" ]; then
+              echo "::error::Expected APK missing: $APK"
+              ls -la "$OUT" || true
+              exit 1
+            fi
+            "$BT/zipalign" -f -p 4 "$APK" "/tmp/aligned-$abi.apk"
+            "$BT/apksigner" sign --ks /tmp/lingoforge-release.jks \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+              --out "$SIGNED" "/tmp/aligned-$abi.apk"
+            if [ ! -s "$SIGNED" ]; then
+              echo "::error::Signed APK missing or empty: $SIGNED"
+              exit 1
+            fi
+            "$BT/apksigner" verify --print-certs "$SIGNED"
+            echo "Signed and verified: $SIGNED"
           done
+          rm -f /tmp/lingoforge-release.jks
 
-      - name: Upload APK artifact
+      - name: Generate SHA256 checksums
+        run: |
+          set -euo pipefail
+          OUT=build/app/outputs/flutter-apk
+          cd "$OUT"
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            [ -s "app-$abi-release-signed.apk" ] \
+              || { echo "::error::Signed APK missing before checksum: app-$abi-release-signed.apk"; exit 1; }
+          done
+          sha256sum app-armeabi-v7a-release-signed.apk \
+                    app-arm64-v8a-release-signed.apk \
+                    app-x86_64-release-signed.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload signed APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: lingoforge-release-apk
-          path: build/app/outputs/flutter-apk/*-signed.apk
+          name: lingoforge-release-apks
+          if-no-files-found: error
+          path: |
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release-signed.apk
+            build/app/outputs/flutter-apk/app-arm64-v8a-release-signed.apk
+            build/app/outputs/flutter-apk/app-x86_64-release-signed.apk
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
