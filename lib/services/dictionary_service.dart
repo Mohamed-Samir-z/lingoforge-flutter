@@ -73,6 +73,8 @@ class DictionaryService {
   /// كلمات ثبت إنها مش موجودة (404 / قائمة فارغة).
   final LinkedHashSet<String> _notFoundCache = LinkedHashSet<String>();
 
+  void dispose() => _client.close();
+
   static V? _cacheGet<K, V>(LinkedHashMap<K, V> cache, K key) {
     final value = cache.remove(key);
     if (value == null) return null;

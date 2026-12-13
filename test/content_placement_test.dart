@@ -219,8 +219,8 @@ void main() {
     test('version and game count are current in both languages', () {
       const en = AppStrings(AppLanguage.en);
       const ar = AppStrings(AppLanguage.ar);
-      expect(en.aboutVersion, contains('v1.5.0'));
-      expect(ar.aboutVersion, contains('v1.5.0'));
+      expect(en.aboutVersion, contains('v1.5.1'));
+      expect(ar.aboutVersion, contains('v1.5.1'));
       expect(en.ob3Body, contains('Eight games'));
       expect(ar.ob3Body, contains('ثماني ألعاب'));
       expect(en.iDontKnow, "I don't know");

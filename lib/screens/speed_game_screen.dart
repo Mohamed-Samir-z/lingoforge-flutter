@@ -47,6 +47,7 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
   bool _pickedCorrect = false;
   bool _answering = false;
   int _roundToken = 0;
+  int _sessionToken = 0;
   final Set<String> _shownWords = {};
 
   String get _level => widget.progress.level ?? 'A1';
@@ -60,7 +61,7 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
   void _start() {
     if (_started && !_finished) return;
     _shownWords.clear();
-    _roundToken++;
+    final token = ++_sessionToken;
     setState(() {
       _started = true;
       _finished = false;
@@ -70,9 +71,8 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
     });
     _next();
     _timer?.cancel();
-    final token = _roundToken;
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted || token != _roundToken || _finished) return;
+      if (!mounted || token != _sessionToken || _finished) return;
       setState(() => _secondsLeft--);
       if (_secondsLeft <= 0) _finish();
     });
@@ -132,8 +132,9 @@ class _SpeedGameScreenState extends State<SpeedGameScreen> {
     if (_finished) return;
     setState(() => _finished = true);
     SoundService.instance.win();
-    widget.progress.recordBestScore('speed', _score);
-    widget.onProgressChanged();
+    widget.progress.recordBestScore('speed', _score).then((_) {
+      if (mounted) widget.onProgressChanged();
+    });
   }
 
   @override

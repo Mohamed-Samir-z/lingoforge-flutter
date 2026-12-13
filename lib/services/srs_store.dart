@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'progress_repository.dart';
 
 import '../models/user_progress.dart';
 
@@ -65,8 +65,7 @@ class SrsStore {
 
   static Future<SrsStore> load({DateTime? now}) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.get(_prefsKey);
+      final raw = await ProgressRepository.read(_prefsKey);
       if (raw is! String || raw.isEmpty) return SrsStore({}, now: now);
       Object? decoded;
       try {
@@ -90,8 +89,7 @@ class SrsStore {
 
   Future<bool> _save() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      return await prefs.setString(_prefsKey, jsonEncode(_cards));
+      return await ProgressRepository.write({_prefsKey: jsonEncode(_cards)});
     } catch (_) {
       return false;
     }

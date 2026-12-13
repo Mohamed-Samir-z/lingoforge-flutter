@@ -2,20 +2,18 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'l10n/app_language.dart';
-import 'data/word_bank.dart';
 import 'models/user_progress.dart';
 import 'screens/main_shell.dart';
-import 'screens/onboarding_screen.dart';
 import 'screens/placement_test_screen.dart';
 import 'widgets/mascot.dart';
-import 'services/badges.dart';
 import 'services/dictionary_service.dart';
 import 'services/notification_service.dart';
 import 'services/progress_backup.dart';
 import 'services/sound_service.dart';
 import 'services/srs_store.dart';
 import 'services/tts_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'services/progress_repository.dart';
+import 'screens/lesson_path_screen.dart';
 
 /// بنحمّل تفضيلات اللغة والمظهر قبل runApp، عشان اختيار محفوظ
 /// (عربي/غامق) ميعملش وميض إنجليزي/فاتح في أول فريم.
@@ -144,7 +142,6 @@ class RootScreen extends StatefulWidget {
 
 class _RootScreenState extends State<RootScreen> {
   LanguageController? _langController;
-  bool _badgeChecked = false;
 
   final DictionaryService _dictService = DictionaryService();
   final TtsService _ttsService = TtsService();
@@ -189,68 +186,6 @@ class _RootScreenState extends State<RootScreen> {
     }
   }
 
-  bool get _homeStable =>
-      _progress != null &&
-      _srs != null &&
-      !_loadFailed &&
-      !_showOnboarding &&
-      !_showPlacement;
-
-  /// جدولة فحص الشارات بعد استقرار Home بس — لا فوق التحميل
-  /// أو الترحيب أو اختبار تحديد المستوى.
-  void _maybeCheckBadges() {
-    if (_badgeChecked || !_homeStable) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _badgeChecked || !_homeStable) return;
-      final p = _progress;
-      if (p != null) _checkBadges(p);
-    });
-  }
-
-  /// احتفال بسيط بأي شارة إنجاز اتفتحت من آخر مرة.
-  /// الشارة لا تُعلَّم كمتشافة إلا بعد عرض الحوار فعليًا وإغلاقه.
-  Future<void> _checkBadges(UserProgress p) async {
-    if (_badgeChecked || !_homeStable) return;
-    _badgeChecked = true;
-    final fresh = await BadgeTracker.pendingUnlocked(p);
-    if (fresh.isEmpty || !mounted || !_homeStable) return;
-    SoundService.instance.levelUp();
-    final lang = LanguageScope.of(context);
-    final s = lang.strings;
-    var shown = false;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        shown = true;
-        return AlertDialog(
-          title: Text(s.badgesTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final b in fresh)
-                ListTile(
-                  leading: Icon(b.icon,
-                      color: Theme.of(ctx).colorScheme.primary, size: 32),
-                  title: Text(b.title(lang.isArabic),
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(b.desc(lang.isArabic)),
-                ),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(s.gotIt),
-            ),
-          ],
-        );
-      },
-    );
-    if (shown) {
-      await BadgeTracker.markSeen(fresh.map((b) => b.id));
-    }
-  }
-
   Future<void> _load() async {
     if (mounted) setState(() => _loadFailed = false);
     try {
@@ -261,23 +196,19 @@ class _RootScreenState extends State<RootScreen> {
       await srs.syncWithLearned(p.learnedWords);
       var onboarded = false;
       try {
-        final prefs = await SharedPreferences.getInstance();
-        final raw = prefs.get('lf_onboarded');
+        final raw = await ProgressRepository.read('lf_onboarded');
         onboarded = raw is bool ? raw : false;
       } catch (_) {
         onboarded = false;
       }
       if (!mounted) return;
-      _syncWidgetWord(p);
       setState(() {
         _progress = p;
         _srs = srs;
-        _showPlacement = p.level == null;
+        _showPlacement = false;
         _placementIsRetake = false;
         _showOnboarding = p.level == null && !onboarded;
-        _badgeChecked = false;
       });
-      _maybeCheckBadges();
     } catch (_) {
       if (!mounted) return;
       var hasRecovery = false;
@@ -306,9 +237,7 @@ class _RootScreenState extends State<RootScreen> {
     }
   }
 
-  /// آخر ملاذ بطلب صريح وتأكيد: المتابعة بتقدم افتراضي في
-  /// الذاكرة. البيانات المخزنة لا تُمسح الآن؛ أي حفظ جديد
-  /// لاحقًا هو اللي هيكتب فوقها.
+  /// An explicit fresh start preserves the previous raw record for support.
   Future<void> _continueWithDefaults() async {
     final s = LanguageScope.of(context).strings;
     final confirmed = await showDialog<bool>(
@@ -316,10 +245,8 @@ class _RootScreenState extends State<RootScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(_t('Continue with a fresh start?', 'تكمل ببداية جديدة؟')),
         content: Text(_t(
-            'Your stored data will not be deleted now, but saving new '
-                'progress later will replace it.',
-            'بياناتك المخزنة مش هتتمسح دلوقتي، لكن حفظ تقدم جديد '
-                'بعد كده هيستبدلها.')),
+            'This starts with empty progress. A copy of the previous stored record stays on this device.',
+            'ده هيبدأ بتقدّم فاضي. نسخة من السجل السابق هتفضل محفوظة على الجهاز.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -333,54 +260,46 @@ class _RootScreenState extends State<RootScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    if (!await ProgressRepository.freshStart() || !mounted) return;
     setState(() {
       _progress = UserProgress();
       _srs = SrsStore({});
       _loadFailed = false;
-      _showPlacement = true;
+      _showPlacement = false;
       _placementIsRetake = false;
-      _showOnboarding = false;
-      _badgeChecked = true; // لا احتفال شارات على بداية افتراضية
+      _showOnboarding = true;
     });
   }
 
-  Future<void> _finishOnboarding() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('lf_onboarded', true);
-    } catch (_) {
-      // فشل حفظ العلامة لا يمنع إكمال الترحيب.
-    }
+  Future<void> _finishOnboarding({bool tryLesson = false}) async {
+    final saved = await ProgressRepository.write({'lf_onboarded': true});
     if (!mounted) return;
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(
+                _t('Could not save. Try again.', 'الحفظ ما تمّش. جرّب تاني.'))),
+      );
+      return;
+    }
     setState(() => _showOnboarding = false);
-    _maybeCheckBadges();
-  }
-
-  /// بيحفظ كلمة النهاردة في تفضيلات مشتركة بيقراها ويدجت
-  /// الشاشة الرئيسية (أندرويد) عشان يعرضها بره التطبيق.
-  Future<void> _syncWidgetWord(UserProgress p) async {
-    try {
-      final level = p.level;
-      if (level == null) return;
-      final entry = todaysWord(level, p.learnedWords);
-      if (entry == null) return;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-          'lf_widget_word', '${entry.word} — ${entry.meaningAr}');
-    } catch (_) {
-      // الودجت اختياري — أي فشل بيعدي بصمت
+    if (tryLesson) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) =>
+            LessonPathScreen(ttsService: _ttsService, openFirst: true),
+      ));
+      _refresh();
     }
   }
 
   void _refresh() {
-    final p = _progress;
-    if (p != null) _syncWidgetWord(p);
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _langController?.removeListener(_refreshReminderLanguage);
+    _dictService.dispose();
     _ttsService.dispose();
     super.dispose();
   }
@@ -433,7 +352,10 @@ class _RootScreenState extends State<RootScreen> {
       );
     }
     if (_showOnboarding) {
-      return OnboardingScreen(onDone: _finishOnboarding);
+      return LessonWelcomeScreen(
+        onTry: () => _finishOnboarding(tryLesson: true),
+        onContinue: _finishOnboarding,
+      );
     }
     if (_showPlacement) {
       return PlacementTestScreen(
@@ -442,12 +364,10 @@ class _RootScreenState extends State<RootScreen> {
         isRetake: _placementIsRetake,
         onFinished: () {
           setState(() => _showPlacement = false);
-          _maybeCheckBadges();
         },
         onCancel: () {
           // إلغاء الإعادة: بنرجع للرئيسية والمستوى المحفوظ زي ما هو
           setState(() => _showPlacement = false);
-          _maybeCheckBadges();
         },
       );
     }

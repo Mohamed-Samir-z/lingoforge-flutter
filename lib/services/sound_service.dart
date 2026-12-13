@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'progress_repository.dart';
 
 /// مؤثرات صوتية خفيفة لردود الفعل داخل التطبيق (صح/غلط/فوز/خسارة/بوب/
 /// احتفال بالمستوى). الملفات WAV صغيرة مولّدة برمجيًا في assets/sounds.
@@ -27,8 +27,7 @@ class SoundService {
   Future<void> loadPref() async {
     if (_loaded) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      enabled = prefs.getBool(_prefKey) ?? true;
+      enabled = (await ProgressRepository.read(_prefKey)) as bool? ?? true;
       _loaded = true; // بس بعد نجاح القراءة، عشان الفشل يتعاد
     } catch (e) {
       _lastError = e;
@@ -48,8 +47,7 @@ class SoundService {
       }
     }
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_prefKey, value);
+      await ProgressRepository.write({_prefKey: value});
       _loaded = true;
     } catch (e) {
       _lastError = e;

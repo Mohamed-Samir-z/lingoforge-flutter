@@ -1,4 +1,4 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import 'progress_repository.dart';
 
 /// مكتبة القاموس الشخصية: كلمات مفضلة + سجل آخر عمليات بحث،
 /// محفوظة محليًا في shared_preferences.
@@ -33,15 +33,16 @@ class DictLibrary {
     return out;
   }
 
-  static List<String> _readList(SharedPreferences prefs, String key, int max) {
-    final raw = prefs.get(key);
+  static List<String> _readList(
+      Map<String, dynamic> prefs, String key, int max) {
+    final raw = prefs[key];
     if (raw is! List) return <String>[];
     return _sanitize(raw, max);
   }
 
   static Future<DictLibrary> load() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = await ProgressRepository.readAll();
       return DictLibrary(
         _readList(prefs, favoritesKey, favoritesMax),
         _readList(prefs, historyKey, historyMax),
@@ -90,8 +91,7 @@ class DictLibrary {
 
   static Future<bool> _persist(String key, List<String> value) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      return await prefs.setStringList(key, List<String>.of(value));
+      return await ProgressRepository.write({key: value});
     } catch (_) {
       return false;
     }
@@ -106,8 +106,7 @@ class WeeklyGoal {
 
   static Future<int> load() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.get(_key);
+      final raw = await ProgressRepository.read(_key);
       if (raw is int && options.contains(raw)) return raw;
       return defaultGoal;
     } catch (_) {
@@ -118,8 +117,7 @@ class WeeklyGoal {
   static Future<void> save(int goal) async {
     if (!options.contains(goal)) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_key, goal);
+      await ProgressRepository.write({_key: goal});
     } catch (_) {
       // الهدف تفضيل غير حرج؛ فشل حفظه لا يكسر الإعدادات.
     }

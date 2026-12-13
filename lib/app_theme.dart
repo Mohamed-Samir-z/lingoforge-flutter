@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'services/progress_repository.dart';
 
 /// متحكّم مظهر التطبيق (فاتح / غامق / حسب الجهاز): بيحمّل الاختيار
 /// المحفوظ وبيحفظ أي تغيير في shared_preferences، بنفس نمط
@@ -16,8 +16,7 @@ class ThemeController extends ChangeNotifier {
   Future<void> load() async {
     String? saved;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      saved = prefs.getString(_prefsKey);
+      saved = (await ProgressRepository.read(_prefsKey)) as String?;
     } catch (_) {
       saved = null; // قيمة تالفة/نوع غلط: نكمل بالافتراضي بدل الانهيار
     }
@@ -38,8 +37,7 @@ class ThemeController extends ChangeNotifier {
     _mode = mode;
     notifyListeners();
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, mode.name);
+      await ProgressRepository.write({_prefsKey: mode.name});
     } catch (_) {
       // الاختيار شغال في الجلسة حتى لو الحفظ فشل
     }

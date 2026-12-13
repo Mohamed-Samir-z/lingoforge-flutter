@@ -11,6 +11,7 @@ import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
 import '../widgets/motion.dart';
 import 'daily_challenge_screen.dart';
+import 'lesson_path_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart' show displayStreak;
 import 'my_words_screen.dart';
@@ -68,7 +69,11 @@ class HomeScreen extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
-            tooltip: s.retakeTestTooltip,
+            tooltip: progress.level == null
+                ? (lang.isArabic
+                    ? 'اختبار تحديد المستوى (اختياري)'
+                    : 'Optional placement test')
+                : s.retakeTestTooltip,
             onPressed: onRetakePlacement,
           ),
         ],
@@ -77,6 +82,15 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            FilledButton.icon(
+              icon: const Icon(Icons.chat_bubble_outline),
+              onPressed: () =>
+                  _open(context, LessonPathScreen(ttsService: ttsService)),
+              label: Text(LanguageScope.of(context).isArabic
+                  ? 'ابدأ ٥ دقايق'
+                  : 'Start a 5-minute lesson'),
+            ),
+            const SizedBox(height: 12),
             EntranceFade(child: _levelCard(context, level)),
             const SizedBox(height: 16),
             EntranceFade(
@@ -145,9 +159,6 @@ class HomeScreen extends StatelessWidget {
     final atLevel = wordsForLevel(level);
     final learnedHere =
         atLevel.where((e) => progress.learnedWords.contains(e.word)).length;
-    final idx = cefrLevels.indexOf(level);
-    final nextLevel =
-        (idx >= 0 && idx < cefrLevels.length - 1) ? cefrLevels[idx + 1] : null;
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -181,7 +192,11 @@ class HomeScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.levelLabel(level),
+                        progress.level == null
+                            ? (lang.isArabic
+                                ? 'ابدأ من الأساسيات'
+                                : 'Start with the basics')
+                            : s.levelLabel(level),
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -217,9 +232,9 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              nextLevel != null
-                  ? s.levelProgressNote(nextLevel)
-                  : s.topLevelNote,
+              lang.isArabic
+                  ? 'كلمات اتدرّبت عليها: $learnedHere من ${atLevel.length}'
+                  : 'Words practised: $learnedHere of ${atLevel.length}',
               style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
             const SizedBox(height: 6),

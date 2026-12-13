@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import '../services/progress_repository.dart';
 
 /// تقدّم المستخدم: المستوى، النقاط، أيام الالتزام، والكلمات المتعلمة.
 /// بيتحفظ محليًا على الجهاز بـ shared_preferences.
@@ -128,14 +128,8 @@ class UserProgress {
   }
 
   static Future<UserProgress> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    Object? raw(String key) {
-      try {
-        return prefs.get(key);
-      } catch (_) {
-        return null;
-      }
-    }
+    final data = await ProgressRepository.readAll();
+    Object? raw(String key) => data[key];
 
     final rawLevel = raw(_kLevel);
     final progress = UserProgress(
@@ -176,42 +170,22 @@ class UserProgress {
   /// لا يرمي استثناء عشان مستدعين كتير بيحفظوا fire-and-forget.
   Future<bool> save() async {
     _sanitizeInPlace();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      // لا نخفض رقم schema أعلى من اللي نفهمه (بيانات من إصدار أحدث).
-      final schemaToWrite =
-          _storedSchema > schemaVersion ? _storedSchema : schemaVersion;
-      final writes = <Future<bool> Function()>[
-        () => level == null
-            ? prefs.remove(_kLevel)
-            : prefs.setString(_kLevel, level!),
-        () => prefs.setInt(_kXp, xp),
-        () => prefs.setInt(_kPoints, points),
-        () => prefs.setInt(_kStreak, streak),
-        () => lastPlayedDay == null
-            ? prefs.remove(_kLastDay)
-            : prefs.setString(_kLastDay, lastPlayedDay!),
-        () => prefs.setStringList(
-            _kLearned, learnedWords.take(_maxLearned).toList()),
-        () => prefs.setString(_kXpLog, jsonEncode(xpLog)),
-        () => prefs.setString(_kBest, jsonEncode(bestScores)),
-        () => lastChallengeDay == null
-            ? prefs.remove(_kChallengeDay)
-            : prefs.setString(_kChallengeDay, lastChallengeDay!),
-        // رقم الـ schema آخر حاجة: وجوده يعني إن الحفظ اكتمل.
-        () => prefs.setInt(_kSchema, schemaToWrite),
-      ];
-      var allOk = true;
-      for (final write in writes) {
-        var ok = await write();
-        if (!ok) ok = await write(); // محاولة تانية واحدة
-        allOk = allOk && ok;
-      }
-      if (allOk) _storedSchema = schemaToWrite;
-      return allOk;
-    } catch (_) {
-      return false;
-    }
+    final schemaToWrite =
+        _storedSchema > schemaVersion ? _storedSchema : schemaVersion;
+    final ok = await ProgressRepository.write({
+      _kLevel: level,
+      _kXp: xp,
+      _kPoints: points,
+      _kStreak: streak,
+      _kLastDay: lastPlayedDay,
+      _kLearned: learnedWords.take(_maxLearned).toList(),
+      _kXpLog: jsonEncode(xpLog),
+      _kBest: jsonEncode(bestScores),
+      _kChallengeDay: lastChallengeDay,
+      _kSchema: schemaToWrite,
+    });
+    if (ok) _storedSchema = schemaToWrite;
+    return ok;
   }
 
   Future<void> setLevel(String newLevel) async {

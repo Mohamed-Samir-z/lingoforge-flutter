@@ -12,7 +12,6 @@ import 'listen_type_game_screen.dart';
 import 'meaning_match_screen.dart';
 import 'scramble_game_screen.dart';
 import 'sentence_game_screen.dart';
-import 'speed_game_screen.dart';
 import 'true_false_game_screen.dart';
 
 /// تبويب «الألعاب»: كل الألعاب الثمانية في مكان واحد.
@@ -140,19 +139,6 @@ class GamesScreen extends StatelessWidget {
         onTap: () => _open(
           context,
           SentenceGameScreen(
-            progress: progress,
-            ttsService: ttsService,
-            onProgressChanged: onProgressChanged,
-          ),
-        ),
-      ),
-      FeatureTile(
-        icon: Icons.timer,
-        title: s.speedTitle,
-        subtitle: s.speedSubtitle,
-        onTap: () => _open(
-          context,
-          SpeedGameScreen(
             progress: progress,
             ttsService: ttsService,
             onProgressChanged: onProgressChanged,

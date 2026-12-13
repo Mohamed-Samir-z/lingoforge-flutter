@@ -2,7 +2,7 @@
 
 **English-learning app for Arabic speakers (Egyptian dialect friendly), built with Flutter.**
 
-تطبيق تعلّم إنجليزي للناطقين بالعربية، مبني بـ Flutter. الإصدار الحالي في الكود: **v1.5.0+8**.
+تطبيق تعلّم إنجليزي للناطقين بالعربية، مبني بـ Flutter. الإصدار الحالي في الكود: **v1.5.1+9**.
 
 > Note on levels: LingoForge uses CEFR-style labels (A1–C1) to organize its
 > content and estimate a learner's level inside the app. This is an internal
@@ -16,7 +16,7 @@
 - **Placement test (اختبار تحديد مستوى):** a **24-question mixed attempt**
   (multiple choice, type-the-word, and listen-and-choose) sampled each time
   from a bank of **200 multiple-choice questions** plus the other question
-  types, easy → hard. Mandatory on first launch; when retaken it can be
+  types, easy → hard. Optional on first launch; when retaken it can be
   cancelled without changing your saved level. The result screen reviews the
   questions you got wrong with the correct answers, and options are shuffled
   every attempt.
@@ -27,10 +27,8 @@
   your level — reveal the English definition, Arabic meaning, and example,
   hear the pronunciation, and practice saying it yourself with on-device
   speech recognition.
-- **8 games:** Guess the Word (خمّن الكلمة), Word Scramble (رتّب الحروف),
-  Meaning Match (المعنى الصح), Hangman (الرجل المشنوق), Listen & Type,
-  Sentence Builder, Speed Round, and True/False — with rounds, lives/streaks,
-  score, and XP.
+- **Everyday English:** three bilingual A1/A2 units, with a dialogue, device audio, a practical exercise and spaced review. First launch lets you choose Arabic or English and try a lesson without taking the optional placement test.
+- **7 visible games:** Guess the Word, Word Scramble, Meaning Match, Hangman, Listen & Type, Sentence Builder and True/False. Speed Round stays hidden pending a phone check.
 - **SRS review (مراجعة متباعدة):** learned words come back for spaced
   repetition review so they stick, alongside XP, points, day streak, badges,
   favorites, and history — all saved locally on the device.
@@ -41,18 +39,15 @@
 - **Backup & restore (نسخة احتياطية):** export your progress to a backup and
   restore it later, so progress is not lost when switching or resetting a
   device.
-- **Home-screen widget:** an Android widget showing today's word; tapping it
-  opens the app. It reads the word the app stores locally and refreshes on
-  its own schedule.
+- The Android home-screen widget is deferred. Today’s word still appears inside the app.
 - **Daily reminders:** optional local notifications (no server involved).
 - **Dark & light mode:** light → dark → system, persisted on the device.
 
 ## Offline / online حدود الاتصال
 
 - **Works offline:** the full built-in content (1,557 words, 120 phrases, 90
-  expressions), placement test, all 8 games, SRS review, progress, backup,
-  widget, and on-device text-to-speech / speech recognition where the device
-  supports them. No account and no server are required for the core app.
+  expressions), placement test, the 7 visible games, SRS review, progress, backup,
+  and device speech where an appropriate voice or recognition engine is available. Recognition may depend on the device and network. No account and no server are required for the core app.
 - **Needs internet:** dictionary lookups for words outside the built-in bank
   (definitions, recorded audio, related words, and best-effort Arabic
   translation) use free public APIs. If you are offline or an API fails, the
@@ -98,37 +93,10 @@ flutter run
 ```
 
 Note: a plain local scaffold does not include the CI patches (manifest
-permissions/receivers, app label, home-screen widget, Gradle desugaring), so
-reminders, pronunciation practice permissions, and the widget are only fully
+permissions/receivers, app label, Gradle desugaring), so
+reminders, pronunciation practice permissions, are only fully
 wired in CI builds — see `.github/workflows/build-apk.yml`.
 
-## Building the APK (CI)
+## Building the APK
 
-The GitHub Action in `.github/workflows/build-apk.yml` runs on pushes to
-`main` and on manual dispatch. It:
-
-1. Verifies the checked-in widget sources in `ci/widget/`.
-2. Generates the Android/web scaffolding with `flutter create` (the
-   `android/` folder is intentionally not in the repo).
-3. Installs the home-screen widget from `ci/widget/` into the generated
-   scaffold and registers its receiver in the manifest.
-4. Patches `AndroidManifest.xml`: app label **LingoForge**, microphone and
-   notification permissions, speech-recognition service query, and the
-   scheduled-notification receivers.
-5. Enables core library desugaring in Gradle (required for scheduled
-   notifications).
-6. Verifies the manifest, widget registration, `applicationId`
-   (`com.example.lingoforge_flutter`), and desugaring — the build fails if
-   any of these do not match.
-7. Runs `flutter pub get`, generates launcher icons, then `flutter analyze`
-   and `flutter test` as hard gates.
-8. Builds release APKs split per ABI (`--split-per-abi`:
-   `armeabi-v7a`, `arm64-v8a`, `x86_64`), signs each one with the project's
-   release key from GitHub Secrets, and verifies each signature with
-   `apksigner verify`.
-9. Writes `SHA256SUMS.txt` for the signed APKs and uploads the signed APKs
-   plus the checksums as the `lingoforge-release-apks` workflow artifact.
-
-See `docs/release-verification.md` for how to verify a build's artifacts,
-checksums, and signing identity. Building in CI produces workflow artifacts;
-it does not by itself publish a release.
+GitHub Actions uses Flutter 3.24.5 and Java 17. Run **Build APK** manually on the candidate branch. It generates the Android scaffold, installs the release permissions/receivers, runs `flutter analyze` and `flutter test`, and builds split APKs. Existing repository secrets sign them. CI compares the signing certificate with the published v1.4.1 and runs `apkanalyzer` on each signed APK before uploading the APKs and checksums. See `docs/release-verification.md` for the phone checks. An Actions artifact is not a published release.

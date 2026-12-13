@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'progress_repository.dart';
 
 import '../models/user_progress.dart';
 
@@ -38,7 +38,7 @@ class ProgressBackup {
   static const Set<int> supportedVersions = {1, 2};
 
   /// مفتاح نسخة الاسترجاع الداخلية؛ لا يُصدَّر ولا يُمسح بالاستيراد.
-  static const String recoveryKey = 'lf_backup_recovery';
+  static const String recoveryKey = ProgressRepository.recoveryKey;
 
   static const int _maxTextLength = 2000000;
 
@@ -67,6 +67,7 @@ class ProgressBackup {
     'lf_theme_mode',
     'lf_sound_on',
     'lf_onboarded',
+    'lf_lesson_reviews',
   ];
 
   static List<String> _managedKeys(int version) =>
@@ -80,10 +81,10 @@ class ProgressBackup {
   /// القيم المخزنة الفاسدة تُستبعد بدل تصدير نسخة غير قابلة
   /// للاستيراد؛ القيم السليمة تُصدَّر بصورتها المُطبَّعة.
   static Future<String> exportJson() async {
-    final prefs = await SharedPreferences.getInstance();
+    final stored = await ProgressRepository.readAll();
     final data = <String, dynamic>{};
     for (final key in _managedKeys(currentVersion)) {
-      final raw = prefs.get(key);
+      final raw = stored[key];
       if (raw == null) continue;
       final normalized = _validateField(key, raw);
       if (normalized != null) data[key] = normalized;
@@ -177,6 +178,8 @@ class ProgressBackup {
   /// تحقق حقل واحد وإرجاع صورته المُطبَّعة، أو null لو غير صالح.
   static Object? _validateField(String key, Object? value) {
     switch (key) {
+      case 'lf_lesson_reviews':
+        return _srsJson(value);
       case 'lf_level':
         return value is String && UserProgress.validLevels.contains(value)
             ? value
@@ -332,137 +335,18 @@ class ProgressBackup {
     if (!result.isValid) return false;
     final data = result.data!;
     final managed = _managedKeys(result.version!);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      // نسخة الاسترجاع بتشمل كل مفاتيح v2 حتى لو الاستيراد v1،
-      // عشان الاسترجاع ما يمسحش أقسام ما كانتش في نطاق الاستيراد.
-      final snapshot = _snapshot(prefs, _managedKeys(currentVersion));
-      // نسخة الاسترجاع أولًا؛ لو ما اتكتبتش ما نبدأش الاستبدال.
-      final recoveryWritten = await prefs.setString(
-        recoveryKey,
-        jsonEncode({
-          'createdAt': DateTime.now().toUtc().toIso8601String(),
-          'version': result.version,
-          'data': snapshot,
-        }),
-      );
-      if (!recoveryWritten) return false;
-      final applied = await _apply(prefs, managed, data);
-      if (!applied) {
-        await _apply(prefs, managed, snapshot);
-        return false;
-      }
-      return true;
-    } catch (_) {
-      return false;
-    }
+    return ProgressRepository.importBackup(managed, data);
   }
 
-  static Map<String, dynamic> _snapshot(
-      SharedPreferences prefs, List<String> keys) {
-    final snapshot = <String, dynamic>{};
-    for (final key in keys) {
-      final value = prefs.get(key);
-      if (value != null) snapshot[key] = value;
-    }
-    return snapshot;
-  }
-
-  /// كتابة [data] على [keys]: الغائب يُمسح. بيرجع false لو أي
-  /// كتابة فشلت (والمستدعي مسؤول عن الـ rollback).
-  static Future<bool> _apply(SharedPreferences prefs, List<String> keys,
-      Map<String, dynamic> data) async {
-    var allOk = true;
-    for (final key in keys) {
-      bool ok;
-      try {
-        final value = data[key];
-        if (value == null) {
-          ok = await prefs.remove(key);
-        } else if (value is int) {
-          ok = await prefs.setInt(key, value);
-        } else if (value is bool) {
-          ok = await prefs.setBool(key, value);
-        } else if (value is double) {
-          ok = await prefs.setDouble(key, value);
-        } else if (value is String) {
-          ok = await prefs.setString(key, value);
-        } else if (value is List) {
-          ok = await prefs.setStringList(
-              key, value.map((e) => e.toString()).toList());
-        } else {
-          ok = false;
-        }
-      } catch (_) {
-        ok = false;
-      }
-      allOk = allOk && ok;
-    }
-    return allOk;
-  }
-
-  /// هل توجد نسخة استرجاع من قبل آخر استيراد؟
   static Future<bool> hasRecovery() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.get(recoveryKey);
-      return raw is String && raw.isNotEmpty && _decodeRecovery(raw) != null;
+      return await ProgressRepository.hasRecovery();
     } catch (_) {
       return false;
     }
   }
 
-  static Map<String, dynamic>? _decodeRecovery(String raw) {
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) return null;
-      final data = decoded['data'];
-      if (data is! Map) return null;
-      final out = <String, dynamic>{};
-      final allKeys = _managedKeys(currentVersion);
-      for (final entry in data.entries) {
-        final key = entry.key;
-        if (key is! String || !allKeys.contains(key)) return null;
-        out[key] = entry.value;
-      }
-      return out;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// استرجاع الحالة اللي كانت قبل آخر استيراد، كما كانت بالضبط
-  /// (حتى لو فيها قيمة فاسدة أصلًا — ده رجوع لحالة المستخدم
-  /// السابقة بطلب صريح منه، مش استيراد نسخة خارجية).
-  /// قبل الاسترجاع بنحفظ الحالة الحالية كنسخة استرجاع جديدة،
-  /// فالعملية قابلة للعكس.
-  static Future<bool> restoreRecovery() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.get(recoveryKey);
-      if (raw is! String) return false;
-      final snapshot = _decodeRecovery(raw);
-      if (snapshot == null) return false;
-      final keys = _managedKeys(currentVersion);
-      final current = _snapshot(prefs, keys);
-      final applied = await _apply(prefs, keys, snapshot);
-      if (!applied) {
-        await _apply(prefs, keys, current);
-        return false;
-      }
-      await prefs.setString(
-        recoveryKey,
-        jsonEncode({
-          'createdAt': DateTime.now().toUtc().toIso8601String(),
-          'version': currentVersion,
-          'data': current,
-        }),
-      );
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
+  static Future<bool> restoreRecovery() => ProgressRepository.restoreRecovery();
 }
 
 /// نتيجة التحقق من نسخة احتياطية.
@@ -528,7 +412,7 @@ class BackupPreview {
       'lf_best_scores',
       'lf_challenge_day',
     ],
-    'srs': ['lf_srs_v1'],
+    'srs': ['lf_srs_v1', 'lf_lesson_reviews'],
     'weeklyGoal': ['lf_weekly_goal'],
     'dictionaryLibrary': ['lf_dict_favs', 'lf_dict_history'],
     'badges': ['lf_badges_seen'],

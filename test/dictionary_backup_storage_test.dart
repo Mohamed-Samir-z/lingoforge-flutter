@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lingoforge_flutter/services/progress_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lingoforge_flutter/l10n/app_language.dart';
@@ -132,7 +133,7 @@ void main() {
       final service = _FakeDictionaryService((_) => completer.future);
       await _pumpDictionary(tester, service);
 
-      await tester.enterText(find.byType(TextField), 'serendipity');
+      await tester.enterText(find.byType(TextField), 'quizzacious');
       await tester.tap(find.text('Search'));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -143,10 +144,10 @@ void main() {
       await tester.pump();
       expect(service.lookupCalls, 1);
 
-      completer.complete(_result('serendipity'));
+      completer.complete(_result('quizzacious'));
       await tester.pump();
       await tester.pump();
-      expect(_exactText('serendipity'), findsOneWidget);
+      expect(_exactText('quizzacious'), findsOneWidget);
       expect(find.text('• A test definition.'), findsOneWidget);
       expect(find.text('ترجمة تجريبية'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -172,21 +173,22 @@ void main() {
       await _search(tester, 'apple');
       expect(_exactText('apple'), findsOneWidget);
       expect(find.text('تفاحة'), findsOneWidget);
-      expect(find.textContaining('From your built-in word bank'), findsOneWidget);
+      expect(
+          find.textContaining('From your built-in word bank'), findsOneWidget);
     });
 
     testWidgets('repeated searches work and record history once',
         (tester) async {
       final service = _FakeDictionaryService((word) async => _result(word));
       await _pumpDictionary(tester, service);
-      await _search(tester, 'banana');
-      expect(_exactText('banana'), findsOneWidget);
-      await _search(tester, 'banana');
-      expect(_exactText('banana'), findsOneWidget);
+      await _search(tester, 'quizzacious');
+      expect(_exactText('quizzacious'), findsOneWidget);
+      await _search(tester, 'quizzacious');
+      expect(_exactText('quizzacious'), findsOneWidget);
       expect(service.lookupCalls, 2);
 
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getStringList('lf_dict_history'), ['banana']);
+      final prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_dict_history'], ['quizzacious']);
 
       // بحث فارغ بيرجع لحالة المكتبة (السجل ظاهر).
       await tester.enterText(find.byType(TextField), '');
@@ -493,13 +495,13 @@ void main() {
 
       SharedPreferences.setMockInitialValues({});
       expect(await ProgressBackup.importJson(exported), isTrue);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('lf_level'), 'B2');
-      expect(prefs.getInt('lf_xp'), 900);
-      expect(prefs.getStringList('lf_dict_favs'), ['apple']);
-      expect(prefs.getStringList('lf_badges_seen'), ['xp100']);
-      expect(prefs.getString('lf_ui_language'), 'ar');
-      expect(prefs.getBool('lf_sound_on'), isFalse);
+      final prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_level'], 'B2');
+      expect(prefs['lf_xp'], 900);
+      expect(prefs['lf_dict_favs'], ['apple']);
+      expect(prefs['lf_badges_seen'], ['xp100']);
+      expect(prefs['lf_ui_language'], 'ar');
+      expect(prefs['lf_sound_on'], isFalse);
     });
 
     test('export excludes corrupt stored values instead of failing', () async {
@@ -530,22 +532,22 @@ void main() {
         'lf_weekly_goal': 200,
       }, version: 1);
       expect(await ProgressBackup.importJson(v1), isTrue);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('lf_xp'), 300);
+      final prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_xp'], 300);
       // غائب من نطاق v1 لكنه داخل نطاقها: اتمسح (معاينة بتوضح ده).
-      expect(prefs.get('lf_points'), isNull);
+      expect(prefs['lf_points'], isNull);
       // خارج نطاق v1: ما اتمسش.
-      expect(prefs.getStringList('lf_dict_favs'), ['apple']);
-      expect(prefs.getStringList('lf_badges_seen'), ['xp100']);
-      expect(prefs.getString('lf_ui_language'), 'ar');
+      expect(prefs['lf_dict_favs'], ['apple']);
+      expect(prefs['lf_badges_seen'], ['xp100']);
+      expect(prefs['lf_ui_language'], 'ar');
 
       // الاسترجاع بعد استيراد v1 لا يمس أقسام v2 ويرجع التقدم.
       expect(await ProgressBackup.restoreRecovery(), isTrue);
-      final restored = await SharedPreferences.getInstance();
-      expect(restored.getInt('lf_xp'), 10);
-      expect(restored.getInt('lf_points'), 55);
-      expect(restored.getStringList('lf_dict_favs'), ['apple']);
-      expect(restored.getString('lf_ui_language'), 'ar');
+      final restored = await ProgressRepository.readAll();
+      expect(restored['lf_xp'], 10);
+      expect(restored['lf_points'], 55);
+      expect(restored['lf_dict_favs'], ['apple']);
+      expect(restored['lf_ui_language'], 'ar');
     });
 
     test('failed import leaves progress untouched and writes no recovery',
@@ -558,10 +560,10 @@ void main() {
       expect(
           await ProgressBackup.importJson(_backup({'lf_xp': 'evil'})), isFalse);
       expect(await ProgressBackup.importJson('garbage'), isFalse);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('lf_level'), 'C1');
-      expect(prefs.getInt('lf_xp'), 5000);
-      expect(prefs.getStringList('lf_learned_words'), ['apple']);
+      final prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_level'], 'C1');
+      expect(prefs['lf_xp'], 5000);
+      expect(prefs['lf_learned_words'], ['apple']);
       expect(await ProgressBackup.hasRecovery(), isFalse);
     });
 
@@ -574,19 +576,19 @@ void main() {
           await ProgressBackup.importJson(
               _backup({'lf_level': 'B1', 'lf_xp': 999})),
           isTrue);
-      var prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('lf_xp'), 999);
+      var prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_xp'], 999);
       expect(await ProgressBackup.hasRecovery(), isTrue);
 
       expect(await ProgressBackup.restoreRecovery(), isTrue);
-      prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('lf_level'), 'A1');
-      expect(prefs.getInt('lf_xp'), 100);
+      prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_level'], 'A1');
+      expect(prefs['lf_xp'], 100);
 
       // الاسترجاع نفسه قابل للعكس.
       expect(await ProgressBackup.restoreRecovery(), isTrue);
-      prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('lf_xp'), 999);
+      prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_xp'], 999);
     });
   });
 
@@ -627,10 +629,10 @@ void main() {
       expect(p.level, 'B1');
       expect(p.xp, 123);
       expect(await p.save(), isTrue);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt('lf_progress_schema'), UserProgress.schemaVersion);
-      expect(prefs.getInt('lf_xp'), 123);
-      expect(prefs.getStringList('lf_learned_words'), ['apple']);
+      final prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_progress_schema'], UserProgress.schemaVersion);
+      expect(prefs['lf_xp'], 123);
+      expect(prefs['lf_learned_words'], ['apple']);
     });
 
     test('stale nullable days and level are removed on save', () async {
@@ -644,10 +646,10 @@ void main() {
       p.lastPlayedDay = null;
       p.lastChallengeDay = null;
       expect(await p.save(), isTrue);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.get('lf_level'), isNull);
-      expect(prefs.get('lf_last_day'), isNull);
-      expect(prefs.get('lf_challenge_day'), isNull);
+      final prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_level'], isNull);
+      expect(prefs['lf_last_day'], isNull);
+      expect(prefs['lf_challenge_day'], isNull);
     });
 
     test('SRS partial corruption repairs one card, keeps the rest', () async {
@@ -677,8 +679,8 @@ void main() {
       SharedPreferences.setMockInitialValues({'lf_srs_v1': '{broken'});
       final srs = await SrsStore.load();
       expect(srs.cardCount, 0);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('lf_srs_v1'), '{broken');
+      final prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_srs_v1'], '{broken');
 
       SharedPreferences.setMockInitialValues({'lf_srs_v1': 42});
       expect((await SrsStore.load()).cardCount, 0);
@@ -704,14 +706,14 @@ void main() {
     test('badges: first run is silent, pending does not mark seen', () async {
       final p = UserProgress(xp: 150);
       expect(await BadgeTracker.pendingUnlocked(p), isEmpty);
-      var prefs = await SharedPreferences.getInstance();
-      expect(prefs.getStringList('lf_badges_seen'), contains('xp100'));
+      var prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_badges_seen'], contains('xp100'));
 
       final p2 = UserProgress(xp: 600);
       final pending = await BadgeTracker.pendingUnlocked(p2);
       expect(pending.map((b) => b.id), contains('xp500'));
-      prefs = await SharedPreferences.getInstance();
-      expect(prefs.getStringList('lf_badges_seen'), isNot(contains('xp500')));
+      prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_badges_seen'], isNot(contains('xp500')));
 
       await BadgeTracker.markSeen(pending.map((b) => b.id));
       expect(await BadgeTracker.pendingUnlocked(p2), isEmpty);
@@ -722,8 +724,8 @@ void main() {
       SharedPreferences.setMockInitialValues({'lf_badges_seen': 'xp100'});
       final p = UserProgress(xp: 600);
       expect(await BadgeTracker.pendingUnlocked(p), isEmpty);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.get('lf_badges_seen'), 'xp100');
+      final prefs = await ProgressRepository.readAll();
+      expect(prefs['lf_badges_seen'], 'xp100');
     });
   });
 }

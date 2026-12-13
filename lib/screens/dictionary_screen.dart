@@ -66,13 +66,13 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       if (!mounted) return;
       setState(() {
         _library = lib;
-        _state = _libraryState();
+        if (_isLibraryState) _state = _libraryState();
       });
     }).catchError((Object _) {
       if (!mounted) return;
       setState(() {
         _library = DictLibrary(<String>[], <String>[]);
-        _state = _libraryState();
+        if (_isLibraryState) _state = _libraryState();
       });
     });
   }
@@ -147,6 +147,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       _translationTried = false;
       _related = [];
     });
+    if (_showLocalFallback(word)) return;
     try {
       final result = await widget.dictService.lookup(word);
       if (!mounted || token != _searchToken) return;

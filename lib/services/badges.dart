@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'progress_repository.dart';
 
 import '../models/user_progress.dart';
 
@@ -210,8 +210,8 @@ class BadgeTracker {
   /// قائمة = القيم السليمة، و[_corrupt] = قيمة موجودة لكن فاسدة النوع.
   static const Object _corrupt = Object();
 
-  static Future<Object?> _readSeen(SharedPreferences prefs) async {
-    final raw = prefs.get(seenKey);
+  static Future<Object?> _readSeen(Map<String, dynamic> prefs) async {
+    final raw = prefs[seenKey];
     if (raw == null) return null;
     if (raw is! List) return _corrupt;
     final seen = <String>[];
@@ -228,12 +228,11 @@ class BadgeTracker {
   /// الشارات المفتوحة ولسه ما اتشافتش، من غير تعليمها كمتشافة.
   static Future<List<Achievement>> pendingUnlocked(UserProgress p) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final seen = await _readSeen(prefs);
+      final seen = await _readSeen(await ProgressRepository.readAll());
       final unlockedNow = allAchievements.where((b) => b.unlocked(p)).toList();
       if (seen == null) {
-        await prefs.setStringList(
-            seenKey, unlockedNow.map((b) => b.id).toList());
+        await ProgressRepository.write(
+            {seenKey: unlockedNow.map((b) => b.id).toList()});
         return [];
       }
       if (identical(seen, _corrupt)) return [];
@@ -252,14 +251,13 @@ class BadgeTracker {
         .toSet();
     if (clean.isEmpty) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final seen = await _readSeen(prefs);
+      final seen = await _readSeen(await ProgressRepository.readAll());
       if (identical(seen, _corrupt)) return; // لا نمسح قيمة فاسدة صامتًا
       final merged = <String>[...(seen as List<String>? ?? const [])];
       for (final id in clean) {
         if (!merged.contains(id)) merged.add(id);
       }
-      await prefs.setStringList(seenKey, merged.take(_maxSeen).toList());
+      await ProgressRepository.write({seenKey: merged.take(_maxSeen).toList()});
     } catch (_) {
       // فشل التعليم يعني الاحتفال هيتكرر مرة، مش كسر للتطبيق.
     }

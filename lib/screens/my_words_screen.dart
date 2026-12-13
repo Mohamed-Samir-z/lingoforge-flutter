@@ -11,7 +11,6 @@ import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../services/sound_service.dart';
 
-import '../widgets/confetti.dart';
 import '../widgets/mascot.dart';
 
 /// "كلماتي": كل الكلمات اللي المستخدم اتعلمها، مجمّعة بالمستوى
@@ -319,30 +318,28 @@ class _ReviewScreenState extends State<ReviewScreen> {
       appBar: AppBar(title: Text(s.startReview)),
       body: AppBackground(
         child: done
-            ? ConfettiCelebration(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const LingoMascot(
-                            mood: MascotMood.celebrating, size: 110),
-                        const SizedBox(height: 16),
-                        Text(
-                          s.reviewDone,
-                          style: theme.textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(s.correctCount(_remembered, widget.words.length)),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: Text(s.startLearning),
-                        ),
-                      ],
-                    ),
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const LingoMascot(
+                          mood: MascotMood.celebrating, size: 110),
+                      const SizedBox(height: 16),
+                      Text(
+                        s.reviewDone,
+                        style: theme.textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(s.correctCount(_remembered, widget.words.length)),
+                      const SizedBox(height: 20),
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(s.startLearning),
+                      ),
+                    ],
                   ),
                 ),
               )

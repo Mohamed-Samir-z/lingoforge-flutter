@@ -8,6 +8,7 @@ import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
 import '../widgets/feature_tiles.dart';
 import 'daily_challenge_screen.dart';
+import 'lesson_path_screen.dart';
 import 'dictionary_screen.dart';
 import 'expressions_screen.dart';
 import 'my_words_screen.dart';
@@ -56,6 +57,16 @@ class LearnScreen extends StatelessWidget {
   List<Widget> _tiles(BuildContext context) {
     final s = LanguageScope.of(context).strings;
     return [
+      FeatureTile(
+          icon: Icons.chat_bubble_outline,
+          title: LanguageScope.of(context).isArabic
+              ? 'إنجليزي للمواقف اليومية'
+              : 'Everyday English',
+          subtitle: LanguageScope.of(context).isArabic
+              ? '٣ دروس ومراجعة'
+              : 'Three lessons and review',
+          onTap: () =>
+              _open(context, LessonPathScreen(ttsService: ttsService))),
       FeatureTile(
         icon: Icons.lightbulb,
         title: s.wordOfDayTitle,

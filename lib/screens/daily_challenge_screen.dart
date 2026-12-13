@@ -12,7 +12,6 @@ import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../services/sound_service.dart';
 
-import '../widgets/confetti.dart';
 import '../widgets/mascot.dart';
 
 /// التحدي اليومي: 5 أسئلة سريعة من كلمات مستوى المستخدم أو أقل،
@@ -199,7 +198,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
         ),
       ),
     );
-    return _correct >= 4 ? ConfettiCelebration(child: body) : body;
+    return body;
   }
 
   Widget _questionView(BuildContext context) {
@@ -207,102 +206,97 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
     final theme = Theme.of(context);
     final q = _questions[_index];
     final fb = theme.feedback;
-    return Padding(
+    return ListView(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            s.challengeQ(_index + 1),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(
-            value: (_index + 1) / _questions.length,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          const SizedBox(height: 24),
-          Card(
-            elevation: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  if (q.kind == 0 || q.kind == 3) ...[
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        q.entry.word,
-                        style: theme.textTheme.headlineMedium
-                            ?.copyWith(fontWeight: FontWeight.w900),
-                      ),
+      children: [
+        Text(
+          s.challengeQ(_index + 1),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(
+          value: (_index + 1) / _questions.length,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        const SizedBox(height: 24),
+        Card(
+          elevation: 2,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                if (q.kind == 0 || q.kind == 3) ...[
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      q.entry.word,
+                      style: theme.textTheme.headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.w900),
                     ),
-                    const SizedBox(height: 6),
-                    Text(s.arabicMeaning, style: theme.textTheme.bodySmall),
-                  ] else if (q.kind == 1) ...[
-                    Text(
-                      q.entry.meaningAr,
-                      style: theme.textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(s.arabicMeaning, style: theme.textTheme.bodySmall),
+                ] else if (q.kind == 1) ...[
+                  Text(
+                    q.entry.meaningAr,
+                    style: theme.textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ] else if (q.kind == 2) ...[
+                  IconButton.filled(
+                    iconSize: 40,
+                    tooltip: s.listen,
+                    onPressed: () => widget.ttsService.pronounce(q.entry.word),
+                    icon: const Icon(Icons.volume_up),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(s.listenInstruction, style: theme.textTheme.bodySmall),
+                ] else ...[
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      q.entry.definitionEn,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleMedium,
                     ),
-                  ] else if (q.kind == 2) ...[
-                    IconButton.filled(
-                      iconSize: 40,
-                      tooltip: s.listen,
-                      onPressed: () =>
-                          widget.ttsService.pronounce(q.entry.word),
-                      icon: const Icon(Icons.volume_up),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(s.listenInstruction, style: theme.textTheme.bodySmall),
-                  ] else ...[
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        q.entry.definitionEn,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(s.definition, style: theme.textTheme.bodySmall),
-                  ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(s.definition, style: theme.textTheme.bodySmall),
                 ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        for (var i = 0; i < q.options.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                backgroundColor: _selected == null
+                    ? null
+                    : i == q.correctIndex
+                        ? fb.successContainer
+                        : i == _selected
+                            ? theme.colorScheme.errorContainer
+                            : null,
+              ),
+              onPressed: _selected == null ? () => _answer(i) : null,
+              child: Text(
+                q.options[i],
+                style: const TextStyle(fontSize: 16),
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          for (var i = 0; i < q.options.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  backgroundColor: _selected == null
-                      ? null
-                      : i == q.correctIndex
-                          ? fb.successContainer
-                          : i == _selected
-                              ? theme.colorScheme.errorContainer
-                              : null,
-                ),
-                onPressed: _selected == null ? () => _answer(i) : null,
-                child: Text(
-                  q.options[i],
-                  style: const TextStyle(fontSize: 16),
-                ),
-              ),
-            ),
-          const Spacer(),
-          if (_selected != null)
-            FilledButton(
-              onPressed: _next,
-              child: Text(
-                  _index < _questions.length - 1 ? s.obNext : s.challengeDone),
-            ),
-        ],
-      ),
+        if (_selected != null)
+          FilledButton(
+            onPressed: _next,
+            child: Text(
+                _index < _questions.length - 1 ? s.obNext : s.challengeDone),
+          ),
+      ],
     );
   }
 }

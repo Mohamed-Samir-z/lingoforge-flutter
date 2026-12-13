@@ -12,7 +12,6 @@ import '../services/tts_service.dart';
 import '../widgets/app_background.dart';
 import '../services/sound_service.dart';
 import '../widgets/motion.dart';
-import '../widgets/confetti.dart';
 import '../widgets/mascot.dart';
 import '../widgets/mascot_reaction.dart';
 
@@ -80,6 +79,7 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
 
   @override
   void dispose() {
+    widget.ttsService.stop();
     _typedController.dispose();
     super.dispose();
   }
@@ -209,7 +209,7 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: _finalLevel != null
-                    ? ConfettiCelebration(child: _resultView(context))
+                    ? _resultView(context)
                     : !_started
                         ? _introView(context)
                         : _questionView(context),

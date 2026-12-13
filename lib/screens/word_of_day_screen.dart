@@ -75,7 +75,6 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
   void initState() {
     super.initState();
     _entry = widget.initialEntry ?? _pickWord();
-    _fetchAudio();
   }
 
   WordEntry _pickWord() {
@@ -89,20 +88,25 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
     return source[_random.nextInt(source.length)];
   }
 
-  Future<void> _fetchAudio() async {
+  Future<void> _playAudio() async {
     final token = ++_audioToken;
     final word = _entry.word;
     try {
       final result = await widget.dictService.lookup(word);
       // تجاهل أي نتيجة قديمة: طلب أحدث بدأ، أو الكلمة اتغيرت
       if (!mounted || token != _audioToken || _entry.word != word) return;
-      setState(() => _audioUrl = result?.audioUrl);
+      _audioUrl = result?.audioUrl;
     } catch (_) {
       // الصوت الحقيقي اختياري — هنرجع لـ TTS
+    }
+    if (mounted && token == _audioToken && _entry.word == word && !_listening) {
+      await widget.ttsService.pronounce(word, audioUrl: _audioUrl);
     }
   }
 
   void _nextWord() {
+    _audioToken++;
+    widget.ttsService.stop();
     // إبطال محاولة النطق الحالية وإيقاف التسجيل قبل الانتقال،
     // عشان نتيجة قديمة متقارنش بالكلمة الجديدة.
     _pronSession.invalidate();
@@ -118,12 +122,12 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
       _heardText = null;
       _pronNote = null;
     });
-    _fetchAudio();
   }
 
   // ---------- تدريب النطق ----------
 
   Future<void> _toggleListen() async {
+    _audioToken++;
     final s = LanguageScope.of(context).strings;
     if (_listening) {
       _pronSession.invalidate();
@@ -134,15 +138,18 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
     final word = _entry.word;
     final token = _pronSession.begin(word);
     try {
+      _speech.statusListener = (status) {
+        if ((status == 'done' || status == 'notListening') &&
+            mounted &&
+            _pronSession.isCurrent(token, word)) {
+          setState(() => _listening = false);
+        }
+      };
+      _speech.errorListener =
+          (error) => _onSpeechError(error.errorMsg, token, word);
       final available = await _speech.initialize(
-        onStatus: (status) {
-          if ((status == 'done' || status == 'notListening') &&
-              mounted &&
-              _pronSession.isCurrent(token, word)) {
-            setState(() => _listening = false);
-          }
-        },
-        onError: (error) => _onSpeechError(error.errorMsg, token, word),
+        onStatus: _speech.statusListener,
+        onError: _speech.errorListener,
       );
       // الكلمة اتغيرت أو الشاشة اتقفلت أثناء التهيئة: منبدأش تسجيل.
       if (!mounted || !_pronSession.isCurrent(token, word)) return;
@@ -297,10 +304,7 @@ class _WordOfDayScreenState extends State<WordOfDayScreen> {
                           FilledButton.icon(
                             // أثناء التسجيل زرار السماع مقفول — عشان صوت
                             // التطبيق نفسه ميتلقطش في المايك ويتحسب نطق
-                            onPressed: _listening
-                                ? null
-                                : () => widget.ttsService.pronounce(_entry.word,
-                                    audioUrl: _audioUrl),
+                            onPressed: _listening ? null : _playAudio,
                             icon: const Icon(Icons.volume_up),
                             label: Text(s.listen),
                           ),
