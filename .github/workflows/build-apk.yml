@@ -179,6 +179,17 @@ jobs:
           fi
           OUT=build/app/outputs/flutter-apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          BASELINE="$RUNNER_TEMP/lingoforge-published-v1.4.1.apk"
+          curl --fail --silent --show-error --location --retry 2 \
+            'https://github.com/Mohamed-Samir-z/lingoforge-flutter/releases/download/v1.4.1/LingoForge-v1.4.1.apk' \
+            --output "$BASELINE"
+          "$BT/apksigner" verify --print-certs "$BASELINE" > "$RUNNER_TEMP/lf-published-certificate.txt"
+          expected=$(awk -F ': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/{print tolower($2)}' "$RUNNER_TEMP/lf-published-certificate.txt" | sort -u)
+          if ! [[ "$expected" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "::error::Could not read the published APK signer certificate"
+            exit 1
+          fi
+          echo "Published v1.4.1 certificate SHA-256: $expected"
           for abi in armeabi-v7a arm64-v8a x86_64; do
             APK="$OUT/app-$abi-release.apk"
             SIGNED="$OUT/app-$abi-release-signed.apk"
@@ -195,9 +206,13 @@ jobs:
               echo "::error::Signed APK missing or empty: $SIGNED"
               exit 1
             fi
-            CERT=$("$BT/apksigner" verify --print-certs "$SIGNED" | tee "/tmp/lf-certificate-$abi.txt" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-            test "$CERT" = ad5c5c6d5c22f3aad68529db6622e72bfa002a030a6e39c19bc09383011f57e5
-            cat "/tmp/lf-certificate-$abi.txt"
+            "$BT/apksigner" verify --print-certs "$SIGNED" > "$RUNNER_TEMP/lf-certificate-$abi.txt"
+            cert=$(awk -F ': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/{print tolower($2)}' "$RUNNER_TEMP/lf-certificate-$abi.txt" | sort -u)
+            echo "Candidate $abi certificate SHA-256: $cert"
+            if [ "$cert" != "$expected" ]; then
+              echo "::error::The existing CI signing key does not match the published v1.4.1 APK for $abi. Upload blocked to protect upgrades."
+              exit 1
+            fi
             echo "Signed and verified: $SIGNED"
           done
           rm -f /tmp/lingoforge-release.jks
