@@ -179,14 +179,21 @@ jobs:
           fi
           OUT=build/app/outputs/flutter-apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          # The old APK and these minSdk 21 APKs carry a v1 JAR signature.
+          # First verify the whole APK with apksigner, then use keytool to
+          # compare the certificate via its stable SHA256 output field.
+          fingerprint() {
+            keytool -J-Duser.language=en -J-Duser.country=US -printcert -jarfile "$1" \
+              | awk '/^[[:space:]]+SHA256:[[:space:]]+/{gsub(":", "", $2); print tolower($2)}' | sort -u
+          }
           BASELINE="$RUNNER_TEMP/lingoforge-published-v1.4.1.apk"
           curl --fail --silent --show-error --location --retry 2 \
             'https://github.com/Mohamed-Samir-z/lingoforge-flutter/releases/download/v1.4.1/LingoForge-v1.4.1.apk' \
             --output "$BASELINE"
-          "$BT/apksigner" verify --print-certs "$BASELINE" > "$RUNNER_TEMP/lf-published-certificate.txt"
-          expected=$(awk -F ': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/{print tolower($2)}' "$RUNNER_TEMP/lf-published-certificate.txt" | sort -u)
-          if ! [[ "$expected" =~ ^[a-f0-9]{64}$ ]]; then
-            echo "::error::Could not read the published APK signer certificate"
+          "$BT/apksigner" verify --verbose --print-certs "$BASELINE"
+          expected=$(fingerprint "$BASELINE")
+          if [ "$expected" != ad5c5c6d5c22f3aad68529db6622e72bfa002a030a6e39c19bc09383011f57e5 ]; then
+            echo "::error::The published v1.4.1 APK signer could not be confirmed: $expected"
             exit 1
           fi
           echo "Published v1.4.1 certificate SHA-256: $expected"
@@ -206,8 +213,8 @@ jobs:
               echo "::error::Signed APK missing or empty: $SIGNED"
               exit 1
             fi
-            "$BT/apksigner" verify --print-certs "$SIGNED" > "$RUNNER_TEMP/lf-certificate-$abi.txt"
-            cert=$(awk -F ': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/{print tolower($2)}' "$RUNNER_TEMP/lf-certificate-$abi.txt" | sort -u)
+            "$BT/apksigner" verify --verbose --print-certs "$SIGNED"
+            cert=$(fingerprint "$SIGNED")
             echo "Candidate $abi certificate SHA-256: $cert"
             if [ "$cert" != "$expected" ]; then
               echo "::error::The existing CI signing key does not match the published v1.4.1 APK for $abi. Upload blocked to protect upgrades."
