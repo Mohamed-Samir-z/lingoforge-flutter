@@ -56,8 +56,11 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
     'listen',
     'truefalse',
     'sentence',
-    'speed',
   ];
+
+  /// ألعاب مخفية مؤقتًا: نتيجتها القديمة متتعرضش في التقدّم
+  /// لحد ما اللعبة ترجع تظهر في تبويب الألعاب.
+  static const Set<String> _hiddenScoreKeys = {'speed'};
 
   @override
   void initState() {
@@ -319,7 +322,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           MapEntry(key, progress.bestScores[key]!),
     ];
     final unknownKeys = progress.bestScores.keys
-        .where((k) => !_gameOrder.contains(k))
+        .where((k) => !_gameOrder.contains(k) && !_hiddenScoreKeys.contains(k))
         .toList()
       ..sort();
     return [
