@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lingoforge_flutter/data/phrases.dart';
 import 'package:lingoforge_flutter/l10n/app_language.dart';
-import 'package:lingoforge_flutter/screens/onboarding_screen.dart';
+import 'package:lingoforge_flutter/screens/lesson_path_screen.dart';
 import 'package:lingoforge_flutter/screens/phrases_screen.dart';
 import 'package:lingoforge_flutter/services/notification_service.dart';
 import 'package:lingoforge_flutter/services/sound_service.dart';
@@ -233,10 +233,11 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('onboarding: eight games, slide semantics, text scaling',
+  testWidgets('first run: language choice, lesson and home at 1.6x text',
       (tester) async {
     final handle = tester.ensureSemantics();
-    var done = false;
+    var tried = false;
+    var continued = false;
     await tester.pumpWidget(LanguageScope(
       controller: LanguageController(),
       child: MaterialApp(
@@ -247,20 +248,20 @@ void main() {
           ),
           child: inner!,
         ),
-        home: OnboardingScreen(onDone: () => done = true),
+        home: LessonWelcomeScreen(
+          onTry: () => tried = true,
+          onContinue: () => continued = true,
+        ),
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Slide 1 of 3'), findsOneWidget);
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Eight games'), findsOneWidget);
-    expect(find.textContaining('Five games'), findsNothing);
+    expect(find.text('عربي'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text("Let's go"));
-    expect(done, isTrue);
+    await tester.tap(find.text('Try a lesson'));
+    expect(tried, isTrue);
+    await tester.tap(find.text('Go to Home'));
+    expect(continued, isTrue);
     handle.dispose();
   });
 

@@ -391,13 +391,14 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('تقدّمي'), findsWidgets);
-    // أفضل النتائج بوحداتها ومن غير ترتيب بالأرقام:
-    // guess قبل hangman قبل speed رغم إن أرقامهم مختلفة الترتيب
+    // أفضل النتائج بوحداتها ومن غير ترتيب بالأرقام: guess قبل hangman
+    // رغم إن أرقامهم مختلفة الترتيب.
     final guessY = tester.getTopLeft(find.textContaining('خمّن الكلمة')).dy;
     final hangmanY = tester.getTopLeft(find.textContaining('مرات فوز')).dy;
-    final speedY = tester.getTopLeft(find.textContaining('إجابة صح في 60')).dy;
     expect(guessY, lessThan(hangmanY));
-    expect(hangmanY, lessThan(speedY));
+    // جولة السرعة مخفية، فمفيش صف ليها في التقدّم حتى لو فيه
+    // نتيجة قديمة محفوظة من نسخة سابقة.
+    expect(find.textContaining('إجابة صح في 60'), findsNothing);
   });
 
   testWidgets('placement I don\'t know advances without revealing answer',
