@@ -68,7 +68,23 @@ class _ConfettiCelebrationState extends State<ConfettiCelebration>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
-    )..forward();
+    );
+  }
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // احترام تقليل الحركة: مفيش قصاصات متحركة أصلًا.
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (reduceMotion) {
+      _controller.stop();
+      _controller.value = 1;
+    } else if (!_started) {
+      _started = true;
+      _controller.forward();
+    }
   }
 
   @override
@@ -83,15 +99,17 @@ class _ConfettiCelebrationState extends State<ConfettiCelebration>
       children: [
         widget.child,
         Positioned.fill(
-          child: IgnorePointer(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                if (_controller.isCompleted) return const SizedBox.shrink();
-                return CustomPaint(
-                  painter: _ConfettiPainter(_particles, _controller.value),
-                );
-              },
+          child: ExcludeSemantics(
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  if (_controller.isCompleted) return const SizedBox.shrink();
+                  return CustomPaint(
+                    painter: _ConfettiPainter(_particles, _controller.value),
+                  );
+                },
+              ),
             ),
           ),
         ),

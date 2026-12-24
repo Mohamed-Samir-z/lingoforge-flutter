@@ -123,7 +123,7 @@ final List<WordEntry> wordBank = [
       ['It tells you if today is sunny, rainy, or windy.', 'People check it before going out.']),
   w('hungry', 'A2', 'adjective', 'Wanting or needing food.', 'جعان', 'I am hungry; let\'s have lunch.', 'feeling',
       ['The feeling when your stomach wants food.', 'The opposite feeling comes after a big meal.']),
-  w('tired', 'A2', 'adjective', 'Needing rest or sleep after work or exercise.', 'تعبان', 'She felt tired after the long trip.', 'feeling',
+  w('tired', 'A2', 'adjective', 'Needing rest or sleep after work or exercise.', 'تعبان (محتاج يرتاح أو ينام)', 'She felt tired after the long trip.', 'feeling',
       ['How you feel after a long day of work.', 'You need sleep or rest when you feel this.']),
   w('quickly', 'A2', 'adverb', 'Fast; in a short time.', 'بسرعة', 'He quickly finished his homework.', 'quality',
       ['Doing something fast, the opposite of slowly.', 'A rabbit moves like this; a turtle does not.']),
@@ -232,7 +232,7 @@ final List<WordEntry> wordBank = [
       ['Paying attention so nothing goes wrong.', 'Good drivers and surgeons must be this.']),
   w('healthy', 'B1', 'adjective', 'Being well and free from illness; good for your health.', 'صحي / سليم', 'Eating vegetables keeps you healthy.', 'quality',
       ['Your body is strong and not sick.', 'Sports and good food keep you this way.']),
-  w('illness', 'B1', 'noun', 'A disease or period of being sick.', 'مرض', 'He missed work because of illness.', 'idea',
+  w('illness', 'B1', 'noun', 'A period of being sick or not feeling well.', 'مرض (فترة تعب صحي)', 'He missed work because of illness.', 'idea',
       ['A sickness that keeps you in bed.', 'Doctors treat it with medicine and rest.']),
   w('medicine', 'B1', 'noun', 'A substance used to treat illness.', 'دواء / علاج', 'Take this medicine twice a day.', 'thing',
       ['You take it when you are sick to get better.', 'It can be pills, syrup, or cream from the pharmacy.']),
@@ -333,11 +333,11 @@ final List<WordEntry> wordBank = [
       ['Using words to paint a picture of something.', 'Police ask witnesses to do it about a thief.']),
   w('explain', 'B2', 'verb', 'To make something clear and easy to understand.', 'يشرح', 'The teacher explained the lesson twice.', 'action',
       ['Making a hard thing easy to understand.', 'Teachers do it every day in class.']),
-  w('suggest', 'B2', 'verb', 'To offer an idea or plan for someone to consider.', 'يقترح', 'I suggest we leave early to avoid traffic.', 'action',
+  w('suggest', 'B2', 'verb', 'To offer an idea or plan for someone to consider.', 'يقترح (يعرض فكرة)', 'I suggest we leave early to avoid traffic.', 'action',
       ['Offering an idea for others to think about.', 'You do it when you have a better plan.']),
   w('complain', 'B2', 'verb', 'To say you are unhappy or annoyed about something.', 'يشتكي', 'Customers complained about the cold food.', 'action',
       ['Saying you are not happy about something.', 'People do it about traffic, prices, and slow internet.']),
-  w('apologise', 'B2', 'verb', 'To say sorry for something you did wrong.', 'يعتذر', 'He apologised for being late.', 'action',
+  w('apologise', 'B2', 'verb', 'To say sorry for something you did wrong (British spelling).', 'يعتذر (إملاء بريطاني)', 'He apologised for being late.', 'action',
       ['Saying "I am sorry" and meaning it.', 'You do it after a mistake or being late.']),
   w('promise', 'B2', 'verb', 'To tell someone you will definitely do something.', 'يوعد', 'I promise to help you tomorrow.', 'action',
       ['Giving your word that you will do something.', 'Breaking it makes people lose trust in you.']),
@@ -372,13 +372,13 @@ final List<WordEntry> wordBank = [
       ['What follows from what you did, good or bad.', 'Actions have them, whether you like it or not.']),
   w('significant', 'C1', 'adjective', 'Important and large enough to notice or matter.', 'مهم / كبير الأثر', 'There was a significant increase in sales this year.', 'quality',
       ['Big or important enough to matter.', 'Scientists look for this kind of difference in results.']),
-  w('approximately', 'C1', 'adverb', 'Almost exactly; about, but not precisely.', 'تقريبًا', 'The trip takes approximately three hours.', 'quality',
+  w('approximately', 'C1', 'adverb', 'Almost exactly; about, but not precisely.', 'تقريبًا (حوالي رقم معيّن)', 'The trip takes approximately three hours.', 'quality',
       ['Almost exact, but not quite; about.', 'You use it when the number is not precise.']),
   w('nevertheless', 'C1', 'adverb', 'In spite of that; however.', 'ومع ذلك / رغم كده', 'It was raining; nevertheless, we went out.', 'idea',
       ['A fancy word for "but still" or "however".', 'You say it when something happens despite a problem.']),
   w('furthermore', 'C1', 'adverb', 'In addition to what has been said; moreover.', 'علاوة على ذلك / وكمان', 'The hotel is cheap; furthermore, it is near the beach.', 'idea',
       ['A formal way to add another point: "and also".', 'Essay writers love starting sentences with it.']),
-  w('persuade', 'C1', 'verb', 'To convince someone to do or believe something by reasoning.', 'يقنع', 'She persuaded him to join the course.', 'action',
+  w('persuade', 'C1', 'verb', 'To convince someone to do or believe something by reasoning.', 'يقنع (يخليه يعمل حاجة)', 'She persuaded him to join the course.', 'action',
       ['Convincing someone with good arguments.', 'Salespeople and lawyers try to do it all day.']),
   w('hesitate', 'C1', 'verb', 'To pause before doing something because you are unsure.', 'يتردد', 'Don\'t hesitate to ask if you need help.', 'action',
       ['Pausing because you are not sure what to do.', 'Your voice stops for a moment when you do it.']),
@@ -442,7 +442,7 @@ final List<WordEntry> wordBank = [
       ['Roads, bridges, power, and water systems of a country.', 'You only notice it when it breaks.']),
   w('sustainable', 'C1', 'adjective', 'Able to continue for a long time without harming the environment.', 'مستدام', 'Solar energy is a sustainable solution.', 'quality',
       ['It can keep going without harming nature.', 'Solar power is the famous example of it.']),
-  w('diverse', 'C1', 'adjective', 'Including many different kinds of people or things.', 'متنوع', 'The city has a diverse population.', 'quality',
+  w('diverse', 'C1', 'adjective', 'Including many different kinds of people or things.', 'متنوع (فيه اختلافات كتير)', 'The city has a diverse population.', 'quality',
       ['Many different kinds together in one place.', 'A big city\'s food and people are like this.']),
   w('profound', 'C1', 'adjective', 'Very deep, strong, or meaningful.', 'عميق', 'Her words had a profound effect on him.', 'quality',
       ['Deep and serious, touching the heart or mind.', 'Some books and losses have this kind of effect.']),
@@ -460,20 +460,20 @@ final List<WordEntry> wordBank = [
   w('bag', 'A1', 'noun', 'a thing you carry your things in', 'شنطة', 'She puts her books in her bag.', 'thing',
       ['You carry it on your back or in your hand', 'Students put their books inside it']),
   w('bed', 'A1', 'noun', 'a thing you sleep on at night', 'سرير', 'The baby is in his bed.', 'thing',
-      ['You lie on it when you sleep']),
-  w('cup', 'A1', 'noun', 'a small thing you drink tea or coffee from', 'كوباية', 'I drink a cup of tea every morning.', 'thing',
+      ['You lie on it when you sleep', 'It usually has a mattress, a pillow, and a blanket.']),
+  w('cup', 'A1', 'noun', 'a small thing you drink tea or coffee from', 'كوباية (للشاي والقهوة)', 'I drink a cup of tea every morning.', 'thing',
       ['You put hot drinks in it', 'You hold it in your hand when you drink']),
   w('pen', 'A1', 'noun', 'a thing you use to write with ink', 'قلم', 'Can I use your pen, please?', 'thing',
       ['You write with it on paper', 'It is long and thin and has ink inside']),
   w('paper', 'A1', 'noun', 'a thin white material you write or draw on', 'ورقة', 'Write your name on the paper.', 'thing',
       ['You write and draw on it', 'Books are made of it']),
-  w('picture', 'A1', 'noun', 'a drawing or photo that shows a person or a thing', 'صورة', 'This is a picture of my family.', 'thing',
+  w('picture', 'A1', 'noun', 'a drawing or photo that shows a person or a thing', 'صورة (رسمة أو صورة عامة)', 'This is a picture of my family.', 'thing',
       ['You can see it on a wall', 'A camera makes one of these']),
   w('clock', 'A1', 'noun', 'a thing that shows the time', 'ساعة حائط', 'The clock on the wall says nine.', 'thing',
       ['It tells you what time it is', 'It hangs on a wall and has numbers']),
   w('box', 'A1', 'noun', 'a container with sides, used to put things in', 'صندوق', 'Put the toys in the box.', 'thing',
       ['You put things inside it', 'It can be made of wood or paper']),
-  w('hat', 'A1', 'noun', 'a thing you wear on your head', 'طاقية', 'He wears a hat on sunny days.', 'thing',
+  w('hat', 'A1', 'noun', 'a thing you wear on your head', 'طاقية (قبعة عامة)', 'He wears a hat on sunny days.', 'thing',
       ['You wear it on your head', 'It keeps the sun away from your face']),
   w('shirt', 'A1', 'noun', 'clothes you wear on the top part of your body', 'قميص', 'He is wearing a blue shirt.', 'thing',
       ['You wear it on your body', 'It has buttons and long or short arms']),
@@ -529,7 +529,7 @@ final List<WordEntry> wordBank = [
       ['It is very big and full of salt water', 'Fish live in it and ships sail on it']),
   w('flower', 'A1', 'noun', 'the beautiful colored part of a plant', 'وردة', 'She gave me a red flower.', 'nature',
       ['It grows on a plant and has nice colors', 'People give it to someone they love']),
-  w('snow', 'A1', 'noun', 'soft white ice that falls from the sky in winter', 'تلج', 'The children are playing in the snow.', 'nature',
+  w('snow', 'A1', 'noun', 'soft white ice that falls from the sky in winter', 'تلج (بينزل من السما في الشتا)', 'The children are playing in the snow.', 'nature',
       ['It is white and falls from the sky in cold weather', 'It is made of water and it is very cold']),
   w('wind', 'A1', 'noun', 'air that moves', 'رياح', 'The wind is strong today.', 'nature',
       ['You cannot see it, but it moves the trees', 'It can be strong or slow, hot or cold']),
@@ -577,7 +577,7 @@ final List<WordEntry> wordBank = [
       ['You do it with a book or a newspaper', 'You use your eyes to do it']),
   w('write', 'A1', 'verb', 'to make words on paper with a pen', 'يكتب', 'Write your name here, please.', 'action',
       ['You do it with a pen on paper', 'Students do it in their notebooks']),
-  w('speak', 'A1', 'verb', 'to say words with your mouth', 'يتكلم', 'She can speak English and Arabic.', 'action',
+  w('speak', 'A1', 'verb', 'to say words with your mouth', 'يتكلم (يتكلم لغة / كلام عام)', 'She can speak English and Arabic.', 'action',
       ['You do it with your mouth to tell people things', 'You do it on the phone with friends']),
   w('play', 'A1', 'verb', 'to have fun with games or toys', 'يلعب', 'The children play in the garden.', 'action',
       ['Children do it with toys and balls', 'You do it for fun, not for work']),
@@ -619,7 +619,7 @@ final List<WordEntry> wordBank = [
       ['It is the opposite of short', 'A giraffe has a neck like this']),
   w('short', 'A1', 'adjective', 'not long; small in length or time', 'قصير', 'It is a short story, only two pages.', 'quality',
       ['It is the opposite of long', 'A very quick film is like this']),
-  w('fast', 'A1', 'adjective', 'moving very quickly', 'سريع', 'A horse is a fast animal.', 'quality',
+  w('fast', 'A1', 'adjective', 'moving very quickly', 'سريع (سرعته عالية)', 'A horse is a fast animal.', 'quality',
       ['It is the opposite of slow', 'Planes and sports cars are like this']),
   w('slow', 'A1', 'adjective', 'not quick; taking a long time', 'بطيء', 'The bus is slow today.', 'quality',
       ['It is the opposite of fast', 'An old turtle moves like this']),
@@ -674,7 +674,7 @@ final List<WordEntry> wordBank = [
       ['trains stop there', 'you get on a bus there']),
   w('bridge', 'A2', 'noun', 'a road or path that goes over a river or a road', 'كوبري', 'Cars drive over the bridge.', 'place',
       ['it goes over water', 'you cross to the other side on it']),
-  w('bicycle', 'A2', 'noun', 'a vehicle with two wheels that you move with your feet', 'عجلة', 'She rides her bicycle to school.', 'thing',
+  w('bicycle', 'A2', 'noun', 'A vehicle with two wheels that you move with your feet (the full name).', 'عجلة (دراجة — الاسم الكامل)', 'She rides her bicycle to school.', 'thing',
       ['it has two wheels', 'you move it with your legs']),
   w('passenger', 'A2', 'noun', 'a person who travels in a bus, train, or car but does not drive it', 'راكب', 'The bus has twenty passengers.', 'person',
       ['this person travels but does not drive', 'this person sits and rides']),
@@ -728,7 +728,7 @@ final List<WordEntry> wordBank = [
       ['it is about the past', 'you learn about old kings and wars in it']),
   w('project', 'A2', 'noun', 'a piece of work that you plan and do over time', 'مشروع', 'Our class project is about the sea.', 'idea',
       ['you plan it and work on it for days', 'students often do it in a group']),
-  w('office', 'A2', 'noun', 'a room or building where people work at desks', 'مكتب', 'Her office is on the third floor.', 'place',
+  w('office', 'A2', 'noun', 'a room or building where people work at desks', 'مكتب (مكان الشغل)', 'Her office is on the third floor.', 'place',
       ['people work at desks there', 'there are computers and phones there']),
   w('worker', 'A2', 'noun', 'a person who works for a company or business', 'عامل', 'The workers start at eight in the morning.', 'job',
       ['this person has a job in a company', 'This person does a job for a boss in a company.']),
@@ -768,11 +768,11 @@ final List<WordEntry> wordBank = [
       ['it is the hottest time of the year', 'children have a long holiday then']),
   w('excited', 'A2', 'adjective', 'very happy about something that is going to happen', 'متحمس', 'The children are excited about the trip.', 'feeling',
       ['you feel very happy about something coming', 'you cannot wait for it']),
-  w('worried', 'A2', 'adjective', 'feeling unhappy because you think something bad may happen', 'قلقان', 'She is worried about her exam.', 'feeling',
+  w('worried', 'A2', 'adjective', 'feeling unhappy because you think something bad may happen', 'قلقان (خايف تحصل حاجة وحشة)', 'She is worried about her exam.', 'feeling',
       ['you think something bad may happen', 'you cannot relax because of a problem']),
   w('surprised', 'A2', 'adjective', 'feeling happy or shocked because something new happened that you did not think would happen', 'متفاجئ', 'I was surprised to see my old friend.', 'feeling',
       ['something happened that you did not expect', 'you feel it at a secret party for you']),
-  w('afraid', 'A2', 'adjective', 'feeling fear, scared', 'خايف', 'The little boy is afraid of the dark.', 'feeling',
+  w('afraid', 'A2', 'adjective', 'Feeling fear about something.', 'خايف (من حاجة معيّنة)', 'The little boy is afraid of the dark.', 'feeling',
       ['you feel fear', 'you feel it when you see a big dog at night']),
   w('brave', 'A2', 'adjective', 'not afraid to do something dangerous or difficult', 'شجاع', 'The brave man saved the child.', 'quality',
       ['this person is not afraid of danger', 'firefighters are like this']),
@@ -803,7 +803,7 @@ final List<WordEntry> wordBank = [
       ['A parent does this when a child may go out with friends', 'A rule that says \'no phones\' does the opposite of this']),
   w('announce', 'B1', 'verb', 'to tell people about something officially or in public', 'يعلن', 'The school announced the exam results on its website.', 'action',
       ['A company does this when it shares big news with everyone', 'A speaker does this into a microphone at the start of an event']),
-  w('apologize', 'B1', 'verb', 'to say sorry for something wrong you did or said', 'يعتذر', 'He apologized to his sister for shouting at her.', 'action',
+  w('apologize', 'B1', 'verb', 'To say sorry for something wrong you did or said (American spelling).', 'يعتذر (إملاء أمريكي)', 'He apologized to his sister for shouting at her.', 'action',
       ['You do this after hurting a friend\'s feelings', 'Saying \'I am sorry\' is the start of doing this']),
   w('appear', 'B1', 'verb', 'to start to be seen or to arrive', 'يظهر', 'The sun appeared from behind the clouds.', 'action',
       ['The moon does this in the sky at night', 'A magician makes a rabbit do this out of a hat']),
@@ -865,7 +865,7 @@ final List<WordEntry> wordBank = [
       ['The sun does this behind the sea in the evening', 'Your keys seem to do this whenever you are in a hurry']),
   w('discuss', 'B1', 'verb', 'to talk about something with other people and share ideas', 'يناقش', 'We discussed the plan with the whole team.', 'action',
       ['A class does this about a story after reading it', 'Families do this before making a big decision together']),
-  w('disease', 'B1', 'noun', 'an illness that affects the body or mind', 'مرض', 'Doctors are working to find a cure for this disease.', 'body',
+  w('disease', 'B1', 'noun', 'A specific sickness that affects the body or mind, often with a known cause.', 'مرض (مرض معيّن بيصيب الجسم أو العقل)', 'Doctors are working to find a cure for this disease.', 'body',
       ['A doctor treats this in his patients', 'Dirty water can spread this in a village']),
   w('equal', 'B1', 'adjective', 'the same in size, amount or value', 'متساوي / قدّ بعض', 'Divide the cake into equal parts for the four children.', 'quality',
       ['Two halves of an apple are this', 'In a fair game, both teams have the same chance to win, so they are this']),
@@ -952,7 +952,7 @@ final List<WordEntry> wordBank = [
       ['TV stations do this with live matches', 'Millions can watch at the same time']),
   w('journalist', 'B2', 'noun', 'A person who collects and writes news stories.', 'صحفي', 'The journalist interviewed the minister yesterday.', 'job',
       ['This person asks questions at press conferences', 'They write what you read in the news']),
-  w('article', 'B2', 'noun', 'A piece of writing on a particular subject in a newspaper or magazine.', 'مقال', 'I read an interesting article about space travel.', 'idea',
+  w('article', 'B2', 'noun', 'A piece of writing on a particular subject in a newspaper or magazine.', 'مقال (في جريدة أو مجلة)', 'I read an interesting article about space travel.', 'idea',
       ['You find it in a magazine', 'It is longer than a headline but shorter than a book']),
   w('audience', 'B2', 'noun', 'The people who watch or listen to a show or performance.', 'جمهور', 'The audience clapped loudly at the end of the play.', 'person',
       ['They sit and watch a performance', 'A singer performs for them']),
@@ -982,7 +982,7 @@ final List<WordEntry> wordBank = [
       ['You are part of it with everyone around you', 'It has rules, schools and families']),
   w('tradition', 'B2', 'noun', 'A custom or belief passed from parents to children over many years.', 'تقليد أو عادة متوارثة', 'It is a family tradition to eat together on Fridays.', 'idea',
       ['Grandparents teach it to grandchildren', 'Weddings are full of them']),
-  w('ambitious', 'B2', 'adjective', 'Having a strong wish to succeed or achieve something big.', 'طموح', 'She is ambitious and plans to run her own company.', 'quality',
+  w('ambitious', 'B2', 'adjective', 'Having a strong wish to succeed or achieve something big.', 'طموح (شخص عنده طموح)', 'She is ambitious and plans to run her own company.', 'quality',
       ['This person aims higher than everyone else', 'Dreams are big for someone like this']),
   w('reliable', 'B2', 'adjective', 'Able to be trusted to do what is expected.', 'يُعتمد عليه', 'He is a reliable friend who always keeps his word.', 'quality',
       ['You can count on this person or machine', 'A good car and a good friend both are']),
@@ -1004,7 +1004,7 @@ final List<WordEntry> wordBank = [
       ['You come out of danger still alive', 'Reality shows test if people can do it in the wild']),
   w('predict', 'B2', 'verb', 'To say what you think will happen in the future.', 'يتنبأ أو يتوقع', 'Experts predict that prices will rise next year.', 'action',
       ['Weather presenters do it every day', 'You do it before seeing the result']),
-  w('refuse', 'B2', 'verb', 'To say firmly that you will not do or accept something.', 'يرفض', 'She refused to lend him any more money.', 'action',
+  w('refuse', 'B2', 'verb', 'To say firmly that you will not do or accept something.', 'يرفض (يرفض يعمل أو يقبل حاجة)', 'She refused to lend him any more money.', 'action',
       ['It is a strong way of saying no', 'A polite guest might do it to a third plate of food']),
   w('handle', 'B2', 'verb', 'To deal with a situation or problem successfully.', 'يتعامل مع أو يدير موقف', 'She knows how to handle difficult customers.', 'action',
       ['A good manager can do it with pressure', 'You also do it when you pick something up carefully']),
@@ -1150,14 +1150,14 @@ final List<WordEntry> wordBank = [
       ['How you describe a person who can reach high shelves easily.', 'The opposite of short; giraffes and towers are this.']),
   w('nice', 'A1', 'adjective', 'Pleasant, good, or kind.', 'كويس / لطيف', 'She is a nice person.', 'quality',
       ['A good word for a kind person or a pleasant day.', 'You say it when something pleases you, like good weather.']),
-  w('girl', 'A1', 'noun', 'A young female child.', 'بنت', 'The girl is playing in the garden.', 'person',
+  w('girl', 'A1', 'noun', 'A young female child.', 'بنت (بنت صغيرة أو شابة)', 'The girl is playing in the garden.', 'person',
       ['A young female child, the opposite of a boy.', 'She wears a dress and plays with her friends at school.']),
   w('ball', 'A1', 'noun', 'A round object used in games and sports.', 'كورة', 'The boys are playing with a ball.', 'thing',
       ['A round object that children kick and throw in games.', 'It bounces when you drop it on the ground.']),
   w('bus', 'A1', 'noun', 'A large vehicle that carries many people along a fixed route.', 'أتوبيس', 'We take the bus to school.', 'thing',
       ['A big vehicle that carries many passengers around the city.', 'You wait for it at a stop and pay for a ticket to ride.']),
   // ================= A2 (v1.2 top-up) =================
-  w('clever', 'A2', 'adjective', 'Quick at learning and understanding things; smart.', 'شاطر / ذكي', 'She is a clever student.', 'quality',
+  w('clever', 'A2', 'adjective', 'Quick at learning and understanding things; smart.', 'شاطر / ذكي (بيفهم ويتعلم بسرعة)', 'She is a clever student.', 'quality',
       ['A word for a student who understands lessons very fast.', 'Foxes in stories are often described this way.']),
   w('heavy', 'A2', 'adjective', 'Weighing a lot; difficult to lift.', 'تقيل', 'This box is too heavy for me.', 'quality',
       ['How a big stone or a full suitcase feels when you lift it.', 'The opposite of light; elephants are this.']),
@@ -1165,9 +1165,9 @@ final List<WordEntry> wordBank = [
       ['How a drum or a shouting crowd sounds.', 'The opposite of quiet; you cover your ears when it is too much.']),
   w('quiet', 'A2', 'adjective', 'Making little or no noise; calm and silent.', 'هادي / ساكت', 'Please be quiet in the library.', 'quality',
       ['How a library should be so people can read.', 'The opposite of loud; a sleeping village at night.']),
-  w('quick', 'A2', 'adjective', 'Fast; done in a short time.', 'سريع', 'He gave a quick answer.', 'quality',
+  w('quick', 'A2', 'adjective', 'Fast; done in a short time.', 'سريع (بيخلص في وقت قصير)', 'He gave a quick answer.', 'quality',
       ['Another word for fast; a rabbit is this.', 'How you want your shower to be when you are late.']),
-  w('rich', 'A2', 'adjective', 'Having a lot of money and valuable things.', 'غني', 'He is a rich businessman.', 'money',
+  w('rich', 'A2', 'adjective', 'Having a lot of money and valuable things.', 'غني (معاه فلوس كتير)', 'He is a rich businessman.', 'money',
       ['The opposite of poor; this person has plenty of money.', 'Kings and big business owners are often this.']),
   w('poor', 'A2', 'adjective', 'Having very little money.', 'فقير', 'The poor man asked for help.', 'money',
       ['The opposite of rich; this person has almost no money.', 'Charities collect money to help people like this.']),
@@ -1355,7 +1355,7 @@ final List<WordEntry> wordBank = [
       ['You eat soup with it.', 'It is small, round at one end, and goes in your mouth.']),
   w('knife', 'A1', 'noun', 'A sharp thing used to cut food.', 'سكينة', 'Cut the bread with a knife.', 'thing',
       ['It is sharp and cuts bread.', 'You must be careful, it can cut your finger.']),
-  w('glass', 'A1', 'noun', 'A thing we drink water from.', 'كوباية', 'She drinks water from a glass.', 'thing',
+  w('glass', 'A1', 'noun', 'A thing we drink water from.', 'كوباية (للمية والعصير)', 'She drinks water from a glass.', 'thing',
       ['You drink water from it.', 'It can break if it falls on the floor.']),
   w('dress', 'A1', 'noun', 'Clothes that a girl or woman wears in one piece.', 'فستان', 'The girl wears a red dress.', 'thing',
       ['A girl wears it, and it is one piece.', 'It is long clothing for women.']),
@@ -1381,7 +1381,7 @@ final List<WordEntry> wordBank = [
       ['It is long, moves on rails, and carries many people.', 'It stops at stations and runs on metal lines.']),
   w('boat', 'A1', 'noun', 'A thing that moves on water and carries people.', 'مركب', 'The boat is on the sea.', 'thing',
       ['It moves on water and carries people.', 'Fishermen use it on the river.']),
-  w('bike', 'A1', 'noun', 'A thing with two wheels that you move with your feet.', 'عجلة', 'The boy rides his bike.', 'thing',
+  w('bike', 'A1', 'noun', 'A thing with two wheels that you move with your feet (short, informal name).', 'عجلة (دراجة — اسم مختصر)', 'The boy rides his bike.', 'thing',
       ['It has two wheels and you move it with your feet.', 'You sit on it and go fast, but it has no motor.']),
   w('plane', 'A1', 'noun', 'A big vehicle that flies in the sky.', 'طيارة', 'The plane flies over the city.', 'thing',
       ['It flies in the sky and carries many people.', 'It has wings and lands at an airport.']),
@@ -1448,7 +1448,7 @@ final List<WordEntry> wordBank = [
       ['Two players hit a small ball over a net with rackets in this sport.', 'You play it on a court and the ball must stay inside the lines.']),
   w('chess', 'A2', 'noun', 'A board game for two players with kings and queens', 'شطرنج', 'My grandfather taught me to play chess.', 'action',
       ['Two people play this quiet game on a black and white board.', 'You must think carefully to win, and the king is the most important piece.']),
-  w('film', 'A2', 'noun', 'A story that you watch on a screen at the cinema or at home', 'فيلم', 'We watched a funny film last night.', 'thing',
+  w('film', 'A2', 'noun', 'A story that you watch on a screen at the cinema or at home (more common in British English).', 'فيلم (أشيع في الإنجليزي البريطاني)', 'We watched a funny film last night.', 'thing',
       ['You watch this story on a big screen at the cinema.', 'Actors play people in it, and it lasts about two hours.']),
   w('painting', 'A2', 'noun', 'A picture made with colours and a brush', 'لوحة / رسمة', 'There is a beautiful painting of the sea on the wall.', 'thing',
       ['An artist makes this picture with colours and a brush.', 'You hang it on a wall to make the room beautiful.']),
@@ -1531,7 +1531,7 @@ final List<WordEntry> wordBank = [
       ['A doctor might tell you to change this if you want to lose weight.', 'This is about what you eat every day.']),
   w('treatment', 'B1', 'noun', 'Medical care given to a sick person to make them better', 'علاج', 'The treatment for this illness takes about two weeks.', 'idea',
       ['A doctor gives you this when you are sick.', 'Medicine is often part of this.']),
-  w('surgery', 'B1', 'noun', 'A medical operation in which a doctor cuts open the body to repair something inside', 'عملية جراحية', 'He needs surgery on his knee after the accident.', 'body',
+  w('surgery', 'B1', 'noun', 'A medical operation in which a doctor cuts open the body to repair something inside', 'عملية جراحية (الجراحة نفسها)', 'He needs surgery on his knee after the accident.', 'body',
       ['A doctor does this in an operating room.', 'This is needed when medicine alone cannot fix a problem inside the body.']),
   w('vitamin', 'B1', 'noun', 'A natural substance in food that your body needs in small amounts to stay healthy', 'فيتامين', 'Oranges are full of vitamin C.', 'food',
       ['Fruit and vegetables contain a lot of these good substances.', 'Your body needs these to stay strong and healthy.']),
@@ -1549,13 +1549,13 @@ final List<WordEntry> wordBank = [
       ['This is a set of lessons about one subject.', 'It can last a few weeks or a whole year.']),
   w('lecture', 'B1', 'noun', 'A long talk given by a teacher to a group of students about one subject', 'محاضرة', 'The professor gave a lecture about Egyptian history.', 'idea',
       ['A teacher talks and many students listen and take notes during this.', 'At university, students attend these in big halls.']),
-  w('essay', 'B1', 'noun', 'A short piece of writing about one topic, often written by students', 'مقال', 'We have to write an essay about pollution for homework.', 'thing',
+  w('essay', 'B1', 'noun', 'A short piece of writing about one topic, often written by students', 'مقال (موضوع إنشاء / كتابة قصيرة للدراسة)', 'We have to write an essay about pollution for homework.', 'thing',
       ['Students write this about one topic for their teacher.', 'It usually has a beginning, a middle, and an end.']),
   w('certificate', 'B1', 'noun', 'An official paper that proves you finished a course or passed an exam', 'شهادة', 'He got a certificate after finishing the computer course.', 'thing',
       ['This paper proves you finished something successfully.', 'People often hang this on the wall of their office.']),
   w('revise', 'B1', 'verb', 'To study something again before an exam to remember it better', 'يراجع قبل الامتحان', 'I need to revise my notes the night before the test.', 'action',
       ['Students do this in the days before an exam.', 'You look at your old lessons again when you do this.']),
-  w('pass', 'B1', 'verb', 'To succeed in an exam or test by getting enough marks', 'ينجح', 'If you study hard, you will pass the exam easily.', 'action',
+  w('pass', 'B1', 'verb', 'To succeed in an exam or test by getting enough marks', 'ينجح (في امتحان)', 'If you study hard, you will pass the exam easily.', 'action',
       ['This is the happy result when your exam marks are good enough.', 'It is the opposite of failing an exam.']),
   w('mark', 'B1', 'noun', 'A number or letter that shows how well you did in an exam or piece of work', 'درجة', 'She got a very high mark in the English test.', 'idea',
       ['Your teacher gives you this after checking your exam.', 'A good one makes students happy; a bad one does not.']),
@@ -1728,9 +1728,9 @@ final List<WordEntry> wordBank = [
       ['You get something after trying or applying.', 'Students hope to get good grades this way.']),
   w('pursue', 'B2', 'verb', 'To follow someone in order to catch them, or to try hard to achieve a goal.', 'يطارد / يسعى وراء هدفه', 'She moved to Cairo to pursue her dream of becoming a doctor.', 'action',
       ['You chase a goal and do not give up.', 'A cat does this to a fast mouse.']),
-  w('reject', 'B2', 'verb', 'To refuse to accept something such as an offer, an idea, or an application.', 'يرفض', 'The company may reject applications that arrive late.', 'action',
+  w('reject', 'B2', 'verb', 'To refuse to accept something such as an offer, an idea, or an application.', 'يرفض (طلب أو عرض أو فكرة)', 'The company may reject applications that arrive late.', 'action',
       ['You say no to an offer or request.', 'An application can be turned down this way.']),
-  w('reveal', 'B2', 'verb', 'To show or tell something that was hidden or secret.', 'يكشف / يفصح عن', 'The investigation will reveal the truth about the accident.', 'action',
+  w('reveal', 'B2', 'verb', 'To show or tell something that was hidden or secret.', 'يكشف / يفصح عن (يظهر حاجة كانت مخفية)', 'The investigation will reveal the truth about the accident.', 'action',
       ['A secret finally becomes known.', 'Pulling back a curtain does this to what is behind it.']),
   w('transform', 'B2', 'verb', 'To change something completely in form, appearance, or character.', 'يحوّل / يغيّر تمامًا', 'The internet has transformed the way we learn.', 'action',
       ['A caterpillar changes into a butterfly this way.', 'Something becomes completely different.']),
@@ -1789,7 +1789,7 @@ final List<WordEntry> wordBank = [
       ['Two things match or are similar to each other.', 'You exchange letters or messages with someone regularly.']),
   w('restrict', 'C1', 'verb', 'To limit the size, amount, or range of something, or to control what someone can do.', 'يقيّد، يحدّ من', 'The new law will restrict the sale of these medicines to adults.', 'action',
       ['You limit the size, amount, or freedom of something.', 'New rules can do this to how fast cars may drive in a city.']),
-  w('propose', 'C1', 'verb', 'To suggest a plan or idea for people to think about and decide on.', 'يقترح', 'I propose that we finish the discussion and vote today.', 'action',
+  w('propose', 'C1', 'verb', 'To suggest a plan or idea for people to think about and decide on.', 'يقترح (يعرض خطة رسميًا للقرار)', 'I propose that we finish the discussion and vote today.', 'action',
       ['You suggest a plan or idea for people to consider.', 'At a meeting, you do this when you offer a new solution.']),
   w('criterion', 'C1', 'noun', 'A standard or rule by which something is judged or decided.', 'معيار', 'The main criterion for the job is experience, not age.', 'idea',
       ['It is a standard or rule you use to judge or decide something.', 'Price is often one of these when people choose a phone.']),
@@ -1837,7 +1837,7 @@ final List<WordEntry> wordBank = [
       ['It describes ideas or speech that are clear, logical, and easy to follow.', 'After the accident, he was tired and his words were not this at all.']),
   w('compatible', 'C1', 'adjective', 'Able to exist or work together with something else without problems.', 'متوافق', 'This software is not compatible with older computers.', 'quality',
       ['It describes two things that can work or exist together without problems.', 'This app is not this with older phones.']),
-  w('concurrent', 'C1', 'adjective', 'Existing or happening at the same time as something else.', 'في نفس الوقت', 'He is taking two concurrent courses at the university this term.', 'quality',
+  w('concurrent', 'C1', 'adjective', 'Existing or happening at the same time as something else.', 'متزامن (حاجات بتحصل في نفس الوقت)', 'He is taking two concurrent courses at the university this term.', 'quality',
       ['It describes things that happen at the same time.', 'The two meetings were this: both at 9 a.m. on the same day.']),
   w('consistent', 'C1', 'adjective', 'Always behaving or performing in a similar way, or always happening in a similar way.', 'ثابت ومتسق', 'She is a consistent worker who always finishes on time.', 'quality',
       ['It describes someone who always behaves or performs in the same good way.', 'Her results are this: high marks every single term.']),
@@ -1861,7 +1861,7 @@ final List<WordEntry> wordBank = [
       ['It describes the only one of something.', 'He was this survivor of the accident; nobody else lived.']),
   w('straightforward', 'C1', 'adjective', 'Easy to understand or do; simple and without unnecessary complications.', 'مباشر وسهل', 'The exam questions were straightforward, and most students finished early.', 'quality',
       ['It describes something easy to understand, without hidden difficulties.', 'The instructions were this: clear, direct, and simple.']),
-  w('successive', 'C1', 'adjective', 'Following one after another in a continuous series.', 'متتالي', 'The team celebrated three successive victories.', 'quality',
+  w('successive', 'C1', 'adjective', 'Following one after another in a continuous series.', 'متتالي (واحد ورا التاني)', 'The team celebrated three successive victories.', 'quality',
       ['It describes things that follow one after another without a break.', 'The team won three this championships, one year after the next.']),
   w('valid', 'C1', 'adjective', 'Based on truth or good reasons, or legally acceptable and still in force.', 'ساري وصحيح', 'Your passport must be valid for at least six months.', 'quality',
       ['It describes something that is legally acceptable or based on good reasons.', 'Your ticket is no longer this after its date passes.']),
@@ -1878,7 +1878,7 @@ final List<WordEntry> wordBank = [
       ['A big wild animal with thick fur that lives in forests.', 'This animal sleeps through the winter and loves honey.']),
   w('lion', 'A1', 'noun', 'A big wild cat, the king of the animals', 'أسد', 'The lion is a big cat.', 'animal',
       ['A big wild cat called the king of the jungle.', 'The male of this animal has long hair around its head.']),
-  w('snake', 'A1', 'noun', 'A long thin animal with no legs', 'تعبان', 'The snake has no legs.', 'animal',
+  w('snake', 'A1', 'noun', 'A long thin animal with no legs', 'تعبان (ثعبان)', 'The snake has no legs.', 'animal',
       ['A long animal with no legs that slides on the ground.', 'Some of these animals are dangerous and bite.']),
   w('frog', 'A1', 'noun', 'A small green animal that jumps and lives near water', 'ضفدعة', 'The frog jumps into the water.', 'animal',
       ['A small green animal that jumps and lives near water.', 'This animal starts life in water and makes a croaking sound.']),
@@ -1908,7 +1908,7 @@ final List<WordEntry> wordBank = [
       ['A soft round fruit with fuzzy skin and a big seed.', 'This sweet summer fruit is pink and yellow.']),
   w('strawberry', 'A1', 'noun', 'A small sweet red fruit with seeds on the outside', 'فراولة', 'I love strawberry juice.', 'food',
       ['A small red fruit with tiny seeds on the outside.', 'This sweet red fruit is shaped like a tiny heart and grows low on the ground.']),
-  w('cap', 'A1', 'noun', 'A soft hat with a front part that shades the eyes', 'طاقية', 'He wears a cap in the sun.', 'thing',
+  w('cap', 'A1', 'noun', 'A soft hat with a front part that shades the eyes', 'كاب (طاقية رياضية بكاسكيتة قدام)', 'He wears a cap in the sun.', 'thing',
       ['You wear it on your head to block the sun.', 'A soft hat with a part that shades your eyes.']),
   w('jeans', 'A1', 'noun', 'Pants made of strong blue cotton cloth', 'جينز', 'He wears blue jeans every day.', 'thing',
       ['Pants made of strong blue cloth that many people wear every day.', 'You wear these on your legs; they are usually blue.']),
@@ -1922,7 +1922,7 @@ final List<WordEntry> wordBank = [
       ['A strong shoe that covers your foot and part of your leg.', 'People wear these in rain and snow to keep feet dry.']),
   w('sofa', 'A1', 'noun', 'A long comfortable seat for two or more people', 'كنبة', 'We sit on the sofa.', 'thing',
       ['A long soft seat where two or three people can sit.', 'You relax on it in the living room to watch TV.']),
-  w('desk', 'A1', 'noun', 'A table used for studying, writing, or working', 'مكتب', 'My books are on the desk.', 'thing',
+  w('desk', 'A1', 'noun', 'A table used for studying, writing, or working', 'مكتب (ترابيزة المذاكرة والشغل)', 'My books are on the desk.', 'thing',
       ['A table where you study, write, or work.', 'It often has drawers for books and papers.']),
   w('shelf', 'A1', 'noun', 'A flat board where you put books and things', 'رف', 'The cups are on the shelf.', 'thing',
       ['A flat board on a wall where you put books.', 'You keep cups and plates on it in the kitchen.']),
@@ -1982,7 +1982,7 @@ final List<WordEntry> wordBank = [
       ['A man who is married to a woman.', 'A woman calls this man her partner in marriage.']),
   w('wife', 'A1', 'noun', 'A woman who is married', 'مرات', 'His wife works in a bank.', 'person',
       ['A woman who is married to a man.', 'A man calls this woman his partner in marriage.']),
-  w('daughter', 'A1', 'noun', 'A female child of parents', 'بنت', 'Their daughter is a doctor.', 'person',
+  w('daughter', 'A1', 'noun', 'A female child of parents', 'بنت (ابنة أب وأم)', 'Their daughter is a doctor.', 'person',
       ['A female child of a mother and father.', 'She is the sister of a son in a family.']),
   w('son', 'A1', 'noun', 'A male child of parents', 'ابن', 'Her son is five years old.', 'person',
       ['A male child of a mother and father.', 'He is the brother of a daughter in a family.']),
@@ -2018,7 +2018,7 @@ final List<WordEntry> wordBank = [
       ['To divide something with a knife or scissors.', 'You do this to bread before you eat a slice.']),
   w('say', 'A1', 'verb', 'To speak words', 'يقول', 'Say your name, please.', 'action',
       ['To speak words with your mouth.', 'You do this when you tell someone your name.']),
-  w('talk', 'A1', 'verb', 'To speak to someone', 'يتكلم', 'We talk on the phone.', 'action',
+  w('talk', 'A1', 'verb', 'To speak to someone', 'يتكلم (يدردش مع حد)', 'We talk on the phone.', 'action',
       ['To speak with another person and listen to them.', 'Friends do this on the phone for a long time.']),
   w('bring', 'A1', 'verb', 'To carry something to a place', 'يجيب', 'Bring me a glass of water, please.', 'action',
       ['To carry something or someone to the place where you are.', 'You do this with a gift when you visit a friend.']),
@@ -2047,7 +2047,7 @@ final List<WordEntry> wordBank = [
       ['Two streets meet at this point, and shops often stand there.', 'A room has four of these where the walls meet.']),
   w('cross', 'A2', 'verb', 'to go from one side of a street or river to the other side', 'يعدّي', 'Look left and right before you cross the road.', 'action',
       ['You must look left and right before you do this to a busy street.', 'People use a bridge to do this over a river.']),
-  w('wheel', 'A2', 'noun', 'a round object under a car or bicycle that helps it move', 'عجلة', 'One wheel of my bicycle is broken.', 'thing',
+  w('wheel', 'A2', 'noun', 'a round object under a car or bicycle that helps it move', 'عجلة (الجزء الدائري اللي بيلف)', 'One wheel of my bicycle is broken.', 'thing',
       ['A car has four of these round parts, and a bicycle has two.', 'This round part turns around and helps a bus move.']),
   w('engine', 'A2', 'noun', 'the machine inside a car or bus that makes it move', 'موتور', 'The car\'s engine is very loud.', 'thing',
       ['This machine gives a car its power to move.', 'When this part of the bus breaks, the bus cannot go anywhere.']),
@@ -2115,7 +2115,7 @@ final List<WordEntry> wordBank = [
       ['This person\'s job is to make beautiful sounds with his voice on stage.', 'People buy tickets to hear this person perform music at concerts.']),
   w('actor', 'A2', 'noun', 'a person whose job is to perform in movies, plays or TV shows', 'ممثل', 'He is a famous actor in many movies.', 'job',
       ['This person plays the part of other people in movies.', 'You see this person\'s face on the cinema screen in many films.']),
-  w('movie', 'A2', 'noun', 'a story shown on a screen with moving pictures and sound', 'فيلم', 'We watched a funny movie last night.', 'thing',
+  w('movie', 'A2', 'noun', 'A story shown on a screen with moving pictures and sound (more common in American English).', 'فيلم (أشيع في الإنجليزي الأمريكي)', 'We watched a funny movie last night.', 'thing',
       ['You watch this story on a big screen at the cinema or on TV at home.', 'It lasts about two hours and has actors, music and a story.']),
   w('cinema', 'A2', 'noun', 'a building where people go to watch movies on a big screen', 'سينما', 'Let\'s go to the cinema on Friday.', 'place',
       ['You buy a ticket and sit in the dark in this building to watch a film.', 'People eat popcorn while watching movies in this place.']),
@@ -2129,7 +2129,7 @@ final List<WordEntry> wordBank = [
       ['Trees have thousands of these green flat parts.', 'In autumn, these turn yellow and fall from the trees.']),
   w('sand', 'A2', 'noun', 'very small pieces of rock that cover beaches and deserts', 'رمل', 'The children are playing in the sand.', 'nature',
       ['Beaches are covered with this; it is made of tiny pieces of rock.', 'Children build castles with this at the beach, using a bucket.']),
-  w('ice', 'A2', 'noun', 'water that becomes hard and cold when the temperature is very low', 'تلج', 'There is ice in my juice.', 'nature',
+  w('ice', 'A2', 'noun', 'water that becomes hard and cold when the temperature is very low', 'تلج (مية متجمدة)', 'There is ice in my juice.', 'nature',
       ['In summer, people put cubes of this in their drinks to make them cold.', 'Water turns into this hard cold thing in the freezer.']),
   w('test', 'A2', 'noun', 'a set of questions that you answer to show what you know', 'امتحان / اختبار', 'We have an English test tomorrow.', 'thing',
       ['Your teacher gives you this to check what you learned.', 'You must study hard before this; it has many questions and a mark at the end.']),
@@ -2179,7 +2179,7 @@ final List<WordEntry> wordBank = [
       ['You feel this when good news makes you happy.', 'She was this to see her old friend again after many years.']),
   w('upset', 'A2', 'adjective', 'sad or worried because something bad happened', 'زعلان / متضايق', 'She was upset because she lost her bag.', 'feeling',
       ['You feel this when something bad happens and you are sad and worried.', 'He was this because he lost his phone on the bus.']),
-  w('scared', 'A2', 'adjective', 'afraid; feeling fear', 'خايف', 'The little boy is scared of the dark.', 'feeling',
+  w('scared', 'A2', 'adjective', 'Feeling fear, often suddenly.', 'خايف (اتخضّ / خوف مفاجئ)', 'The little boy is scared of the dark.', 'feeling',
       ['Children often feel this when they hear thunder at night.', 'She felt this when she saw a big dog running to her.']),
   w('hate', 'A2', 'verb', 'to have a very strong bad feeling about someone or something; the opposite of love', 'يكره', 'I hate getting up early in winter.', 'action',
       ['This is the opposite of love; you feel it for something you cannot stand.', 'He feels this for getting up early; he likes sleeping late.']),
@@ -2205,7 +2205,7 @@ final List<WordEntry> wordBank = [
       ['If you do not do something at any time in your life, you can say you do it this way.', 'This word is stronger than \'not often\': it means zero times, at no time.']),
   w('video', 'A2', 'noun', 'moving pictures that you watch on a phone, computer or TV', 'فيديو', 'I watched a video about animals.', 'thing',
       ['You can watch this on your phone; it is moving pictures with sound.', 'People make these with their cameras and share them with friends.']),
-  w('photo', 'A2', 'noun', 'a picture that you take with a camera or a phone', 'صورة', 'Can you take a photo of us, please?', 'thing',
+  w('photo', 'A2', 'noun', 'a picture that you take with a camera or a phone', 'صورة (متاخدة بكاميرا أو موبايل)', 'Can you take a photo of us, please?', 'thing',
       ['You take this with your phone camera to remember a happy moment.', 'Families keep these in albums to remember old days.']),
   w('game', 'A2', 'noun', 'something you play for fun, with rules, like football or chess', 'لعبة', 'Chess is a quiet game.', 'thing',
       ['Football and chess are two examples of this fun activity.', 'Children play this in the yard; it has rules and a winner.']),
@@ -2288,7 +2288,7 @@ final List<WordEntry> wordBank = [
       ['A company says its product is the best — it makes this kind of statement.', 'You do this when you say something is true but others are not sure.']),
   w('pretend', 'B1', 'verb', 'to behave as if something is true when it is not', 'يمثّل / يعمل نفسه', 'The children like to pretend they are pirates.', 'action',
       ['Children do this when they play at being doctors or teachers.', 'You act as if you are asleep, but you are really awake.']),
-  w('succeed', 'B1', 'verb', 'to do what you tried to do; to have a good result', 'ينجح', 'If you work hard, you will succeed.', 'action',
+  w('succeed', 'B1', 'verb', 'to do what you tried to do; to have a good result', 'ينجح (يحقق اللي كان عايزه)', 'If you work hard, you will succeed.', 'action',
       ['You do this when your plan works and you reach your goal.', 'The happy opposite of failing an exam or a project.']),
   w('attempt', 'B1', 'verb', 'to try to do something difficult', 'يحاول', 'Do not attempt this at home.', 'action',
       ['You do this when you try something hard for the first time.', 'A brave try at a difficult exam question.']),
@@ -2350,7 +2350,7 @@ final List<WordEntry> wordBank = [
       ['A shop where sick people buy medicine.', 'You go here with a doctor\'s paper to get your medicine.']),
   w('bandage', 'B1', 'noun', 'a long piece of cloth that you wrap around a part of your body that is hurt', 'رباط / ضمادة', 'The nurse put a bandage on his arm.', 'thing',
       ['A white cloth you wrap around a cut to protect it.', 'A nurse puts this on your hand after an injury.']),
-  w('operation', 'B1', 'noun', 'medical treatment in which a doctor cuts into a patient\'s body to repair it', 'عملية جراحية', 'He had an operation on his knee.', 'body',
+  w('operation', 'B1', 'noun', 'medical treatment in which a doctor cuts into a patient\'s body to repair it', 'عملية جراحية (إجراء طبي في المستشفى)', 'He had an operation on his knee.', 'body',
       ['Doctors do this in a hospital room when they must cut and fix inside your body.', 'After this, a patient needs days or weeks to get better.']),
   w('emergency', 'B1', 'noun', 'a sudden, dangerous situation that needs fast action', 'طوارئ / حالة طارئة', 'Call this number in an emergency.', 'idea',
       ['A sudden dangerous moment when you must act very fast.', 'A hospital has a special room for people in this situation.']),
@@ -2378,7 +2378,7 @@ final List<WordEntry> wordBank = [
       ['A new thought or plan that comes into your mind.', 'When you suddenly know what to do, you have one of these.']),
   w('annoyed', 'B1', 'adjective', 'a little angry because something keeps bothering you', 'متضايق / متنرفز', 'She was annoyed by the loud music.', 'feeling',
       ['You feel this when a mosquito keeps flying around your head.', 'A little angry because something keeps bothering you again and again.']),
-  w('anxious', 'B1', 'adjective', 'worried and nervous about something that might happen', 'قلقان', 'He felt anxious before the exam results.', 'feeling',
+  w('anxious', 'B1', 'adjective', 'worried and nervous about something that might happen', 'قلقان (متوتر وقلقان)', 'He felt anxious before the exam results.', 'feeling',
       ['You feel this when you worry a lot about tomorrow.', 'Your hands may shake when you feel this way before an exam.']),
   w('pleased', 'B1', 'adjective', 'happy and satisfied with something', 'مبسوط / راضي', 'I am pleased with my test results.', 'feeling',
       ['You feel this when everything goes the way you wanted.', 'A teacher feels this when the class does very good work.']),
@@ -2414,7 +2414,7 @@ final List<WordEntry> wordBank = [
       ['A neighbour who always gives you a hand when you need it is like this.', 'You are this when you carry bags for an old lady.']),
   w('careless', 'B1', 'adjective', 'not giving enough attention to what you are doing', 'مهمل / مش واخد باله', 'He made a careless mistake in the exam.', 'quality',
       ['A driver who does not look at the road is being this.', 'You lose things often when you are this way with your keys.']),
-  w('smart', 'B1', 'adjective', 'clever and quick at learning and thinking', 'شاطر / ذكي', 'He is a smart student.', 'quality',
+  w('smart', 'B1', 'adjective', 'clever and quick at learning and thinking', 'شاطر / ذكي (ذكي وبيعرف يفكر بسرعة)', 'He is a smart student.', 'quality',
       ['A student who understands lessons very quickly is like this.', 'The opposite of stupid; good at solving hard questions.']),
   w('abroad', 'B1', 'adverb', 'in or to a foreign country', 'برّه البلد / في الخارج', 'She is studying abroad this year.', 'place',
       ['Outside your own country; in a foreign land.', 'You need a passport when you travel this way.']),
@@ -2557,7 +2557,7 @@ final List<WordEntry> wordBank = [
       ['A sudden shaking of the ground.', 'Buildings can fall down during a strong one.']),
   w('volcano', 'B2', 'noun', 'A mountain with an opening where hot rock can explode out', 'بركان', 'The volcano erupted after fifty quiet years.', 'nature',
       ['A mountain that can explode with hot rock.', 'Lava comes out of this when it erupts.']),
-  w('disaster', 'B2', 'noun', 'An event that causes great harm, damage or death', 'كارثة', 'The earthquake was a disaster for the region.', 'nature',
+  w('disaster', 'B2', 'noun', 'An event that causes great harm, damage or death', 'كارثة (حدث بيسبب ضرر كبير)', 'The earthquake was a disaster for the region.', 'nature',
       ['A very bad event that causes great damage.', 'A big earthquake or flood is one of these.']),
   w('resource', 'B2', 'noun', 'Something useful a country or person has, such as water, oil or money', 'مورد', 'Water is a precious resource in the desert.', 'nature',
       ['Something useful that a country or person has, like water or oil.', 'Good managers do not waste these.']),
@@ -2627,7 +2627,7 @@ final List<WordEntry> wordBank = [
       ['Needing quick action; cannot wait.', 'The patient needs this kind of help now.']),
   w('valuable', 'B2', 'adjective', 'Worth a lot of money, or very useful', 'قيّم', 'This old watch is very valuable.', 'quality',
       ['Worth a lot of money or very useful.', 'Gold rings are this kind of object.']),
-  w('various', 'B2', 'adjective', 'Several different kinds or types', 'متنوع', 'We visited various cities during the trip.', 'quality',
+  w('various', 'B2', 'adjective', 'Several different kinds or types', 'متنوع (أنواع مختلفة)', 'We visited various cities during the trip.', 'quality',
       ['Several different kinds.', 'The menu offers many different dishes.']),
   w('vast', 'B2', 'adjective', 'Extremely large in area, size or amount', 'واسع جدًا', 'A vast desert covers most of the country.', 'quality',
       ['Extremely big in size or amount.', 'The Sahara is this kind of desert.']),
@@ -2643,7 +2643,7 @@ final List<WordEntry> wordBank = [
       ['Happening quickly and unexpectedly.', 'There was this kind of change in the weather.']),
   w('unique', 'B2', 'adjective', 'Being the only one of its type', 'فريد', 'Each painting in the gallery is unique.', 'quality',
       ['The only one of its kind.', 'Every person\'s fingerprints are this.']),
-  w('wealthy', 'B2', 'adjective', 'Having a lot of money and valuable possessions', 'غني', 'The wealthy businessman donated a hospital.', 'quality',
+  w('wealthy', 'B2', 'adjective', 'Having a lot of money and valuable possessions', 'غني (ثري جدًا)', 'The wealthy businessman donated a hospital.', 'quality',
       ['Having a lot of money; rich.', 'He became this after his company succeeded.']),
   w('strength', 'B2', 'noun', 'The quality of being physically strong or powerful', 'قوة', 'Lifting weights builds strength.', 'quality',
       ['How strong a person or thing is.', 'You need this to lift heavy boxes.']),
@@ -2665,7 +2665,7 @@ final List<WordEntry> wordBank = [
       ['To give all your attention to one task.', 'Students do this before answering a hard question.']),
   w('confirm', 'B2', 'verb', 'To say that something is definitely true', 'يأكّد', 'Please confirm that you received the email.', 'action',
       ['To show that something is true for sure.', 'The doctor can do this after the tests.']),
-  w('convince', 'B2', 'verb', 'To make someone believe or agree with you', 'يقنع', 'I convinced my brother to sell his car.', 'action',
+  w('convince', 'B2', 'verb', 'To make someone believe or agree with you', 'يقنع (يخليه يصدّق أو يوافق)', 'I convinced my brother to sell his car.', 'action',
       ['To make another person change their mind.', 'Good salespeople do this to customers.']),
   w('debate', 'B2', 'verb', 'To discuss a subject formally, with people who disagree', 'يناقش رسميًا', 'Students will debate the topic in class tomorrow.', 'action',
       ['A formal discussion between two opposite sides.', 'Politicians do this before voting on a law.']),
@@ -2714,7 +2714,7 @@ final List<WordEntry> wordBank = [
       ['Scientists rely on this in a lab.', 'It can be a whole set of instruments working together.']),
   w('articulate', 'C1', 'adjective', 'able to express ideas clearly and effectively in words', 'فصيح / واضح التعبير', 'An articulate speaker can make complex topics easy to follow.', 'quality',
       ['This kind of presenter rarely sounds confused.', 'Judges admired how clear and fluent the debater was.']),
-  w('aspiration', 'C1', 'noun', 'a strong desire or ambition to achieve something', 'طموح', 'His aspiration is to become a heart surgeon.', 'idea',
+  w('aspiration', 'C1', 'noun', 'a strong desire or ambition to achieve something', 'طموح (الهدف اللي نفسه يحققه)', 'His aspiration is to become a heart surgeon.', 'idea',
       ['It is a goal that pulls you forward for years.', 'Young athletes often have a big one for the Olympics.']),
   w('assimilate', 'C1', 'verb', 'to become part of a group or society, or to absorb information fully', 'يندمج / يستوعب', 'New students usually assimilate into campus life within a few weeks.', 'action',
       ['Immigrants may slowly do this in a new country.', 'Your brain does this when new facts become familiar.']),
@@ -2746,7 +2746,7 @@ final List<WordEntry> wordBank = [
       ['Private ownership is central to this system.', 'It is often contrasted with state-controlled economies.']),
   w('captive', 'C1', 'noun', 'a person or animal that is kept somewhere and not allowed to leave', 'أسير', 'The captive was finally released after two years.', 'person',
       ['This person is held against their will.', 'A zoo animal in a cage can be described this way as a noun.']),
-  w('catastrophe', 'C1', 'noun', 'an event that causes great damage, suffering, or loss', 'كارثة', 'The flood was a catastrophe for farming villages.', 'idea',
+  w('catastrophe', 'C1', 'noun', 'an event that causes great damage, suffering, or loss', 'كارثة (كارثة مدمّرة جدًا)', 'The flood was a catastrophe for farming villages.', 'idea',
       ['It is much bigger than an ordinary accident.', 'Insurance and aid are often needed after one.']),
   w('cease', 'C1', 'verb', 'to stop happening or stop doing something', 'يتوقف / يكفّ', 'The factory will cease production at the end of the month.', 'action',
       ['Rain may finally do this after days of storms.', 'A company can do this with its operations.']),
@@ -2768,7 +2768,7 @@ final List<WordEntry> wordBank = [
       ['It is stronger than any single party alone.', 'Groups create one when they need combined support.']),
   w('coincide', 'C1', 'verb', 'to happen at the same time as something else', 'يتزامن / يتصادف', 'The festival will coincide with the school holiday.', 'action',
       ['Two meetings may do this and force you to choose.', 'It describes perfect timing between separate events.']),
-  w('collaborate', 'C1', 'verb', 'to work together with another person or group to produce something', 'يتعاون', 'The two universities will collaborate on the research project.', 'action',
+  w('collaborate', 'C1', 'verb', 'to work together with another person or group to produce something', 'يتعاون (يشتغل مع حد على حاجة ينتجوها)', 'The two universities will collaborate on the research project.', 'action',
       ['Musicians from different countries may do this on an album.', 'It means joint work, not solo effort.']),
   w('commodity', 'C1', 'noun', 'a product or raw material that can be bought and sold', 'سلعة', 'Oil is a commodity traded around the world.', 'thing',
       ['Wheat, gold, and coffee are examples in markets.', 'Its price changes with global supply and demand.']),
@@ -2806,7 +2806,7 @@ final List<WordEntry> wordBank = [
       ['A teacher might do this with a phone during an exam.', 'The state does this when items are banned.']),
   w('conformity', 'C1', 'noun', 'behavior that follows accepted rules or social expectations', 'التزام بالمعايير / مسايرة', 'The school encourages creativity rather than blind conformity.', 'idea',
       ['It means acting like everyone else expects.', 'Pressure from a group can produce it.']),
-  w('consecutive', 'C1', 'adjective', 'following one after another without interruption', 'متتالي', 'The team won five consecutive matches this season.', 'quality',
+  w('consecutive', 'C1', 'adjective', 'following one after another without interruption', 'متتالي (من غير انقطاع)', 'The team won five consecutive matches this season.', 'quality',
       ['Three rainy days in a row are this kind of sequence.', 'It describes back-to-back events with no gap.']),
   w('consolidate', 'C1', 'verb', 'to combine several things into one stronger unit, or to make a position stronger', 'يدمج / يوطّد', 'The bank plans to consolidate its smaller branches.', 'action',
       ['A leader may do this to their power after winning.', 'Companies do this when merging departments.']),
@@ -2828,7 +2828,7 @@ final List<WordEntry> wordBank = [
       ['You do this when changing pounds into dollars.', 'Software can do this to a file format.']),
   w('convict', 'C1', 'verb', 'to prove in court that someone is guilty of a crime', 'يدين قضائيًا', 'The jury voted to convict the man of theft.', 'action',
       ['A trial ends this way when guilt is proven.', 'Evidence must be strong for a court to do this.']),
-  w('cooperate', 'C1', 'verb', 'to work together with others to achieve a shared aim', 'يتعاون', 'Both sides agreed to cooperate during the investigation.', 'action',
+  w('cooperate', 'C1', 'verb', 'to work together with others to achieve a shared aim', 'يتعاون (يشتغل مع غيره لهدف مشترك)', 'Both sides agreed to cooperate during the investigation.', 'action',
       ['Countries do this to fight climate change.', 'It is the friendly opposite of refusing to help.']),
   w('coordinate', 'C1', 'verb', 'to organize activities or people so they work together effectively', 'ينسّق', 'One manager will coordinate the whole event.', 'action',
       ['Relief teams must do this to avoid duplicated aid.', 'Matching colors in an outfit is a small example.']),
@@ -2914,7 +2914,7 @@ final List<WordEntry> wordBank = [
       ['Factories must not do this with waste into the river.', 'A battery can do this slowly when not in use.']),
   w('discipline', 'C1', 'noun', 'training people to obey rules and control their behavior, or a field of study', 'انضباط / مجال دراسة', 'Strict discipline helped the athletes train every day.', 'idea',
       ['Armies and schools value this quality.', 'Biology and economics are each one of these fields.']),
-  w('disclose', 'C1', 'verb', 'to make secret information known', 'يكشف / يفصح عن', 'The company refused to disclose the cost of the deal.', 'action',
+  w('disclose', 'C1', 'verb', 'to make secret information known', 'يكشف / يفصح عن (معلومات رسميًا)', 'The company refused to disclose the cost of the deal.', 'action',
       ['A witness may do this during an investigation.', 'It means revealing what was hidden.']),
   w('discriminate', 'C1', 'verb', 'to treat a person or group unfairly because of who they are', 'يميّز ضد / يفرّق في المعاملة', 'Laws protect workers and forbid employers to discriminate by age.', 'action',
       ['It is unfair treatment based on race, gender, or beliefs.', 'A fair judge must never do this.']),
@@ -3015,7 +3015,7 @@ final List<WordEntry> wordBank = [
       ['You are almost sure, but not one hundred percent.', 'The sky is black, so this word fits before \'rain\' in your sentence.']),
   w('recently', 'B1', 'adverb', 'not long ago; in a short time before now', 'من قريب', 'She recently moved to a new house.', 'time',
       ['It happened a short time ago, not last year.', 'Your friend bought a car only last week — you can use this word.']),
-  w('nearly', 'B1', 'adverb', 'almost; not completely', 'تقريبًا', 'We have nearly finished the project.', 'quality',
+  w('nearly', 'B1', 'adverb', 'almost; not completely', 'تقريبًا (قرّب يخلص / على وشك)', 'We have nearly finished the project.', 'quality',
       ['You are at ninety-nine percent, with just a tiny bit left.', 'The bottle is this close to being full, but not quite.']),
   w('generally', 'B1', 'adverb', 'usually; in most cases', 'عمومًا', 'People generally wake up early in this village.', 'quality',
       ['In most cases, this is true for most people.', 'You say this when you speak about the usual situation, not a special one.']),
@@ -3051,7 +3051,7 @@ final List<WordEntry> wordBank = [
       ['This kind of book has many, many pages.', 'You wear this kind of sweater when it is very cold.']),
   w('seldom', 'B2', 'adverb', 'almost never; very rarely', 'نادرًا', 'He seldom eats fast food.', 'time',
       ['It happens, but only one or two times in a very long period.', 'It is much less than \'sometimes\' and close to \'never\'.']),
-  w('hardly', 'B2', 'adverb', 'only just; almost not', 'يادوب / بالكاد', 'I could hardly hear her voice.', 'quality',
+  w('hardly', 'B2', 'adverb', 'Almost not; only with great difficulty.', 'يادوب / بالكاد (تقريبًا لأ)', 'I could hardly hear her voice.', 'quality',
       ['You can do it, but only just — with great difficulty.', 'It means \'almost not\' — the action nearly did not happen.']),
   w('certainly', 'B2', 'adverb', 'without any doubt; surely', 'أكيد', 'She will certainly win the race.', 'idea',
       ['You have no doubt at all about it.', 'You say this when you are one hundred percent sure.']),
@@ -3082,7 +3082,7 @@ final List<WordEntry> wordBank = [
       ['It links an action to what the situation requires.', 'You use it to mean \'as a result of that\'.']),
   w('seemingly', 'B2', 'adverb', 'In a way that appears to be true but may not be.', 'على ما يبدو / شكله كده', 'It was a seemingly simple question, but nobody could answer it.', 'quality',
       ['It describes how things look on the surface.', 'You use it when appearances might be wrong.']),
-  w('simultaneously', 'B2', 'adverb', 'At exactly the same time.', 'في نفس الوقت', 'The two singers started singing simultaneously.', 'time',
+  w('simultaneously', 'B2', 'adverb', 'At exactly the same time.', 'في نفس الوقت بالظبط', 'The two singers started singing simultaneously.', 'time',
       ['It describes two actions happening at one moment.', 'You use it when nothing happens before or after the other.']),
   w('landmark', 'B2', 'noun', 'A famous building or place that helps you know where you are.', 'معلم مشهور', 'The Eiffel Tower is the most famous landmark in Paris.', 'place',
       ['Tourists take photos in front of it.', 'It helps you find your way in a new city.']),
@@ -3132,7 +3132,7 @@ final List<WordEntry> wordBank = [
       ['It shows complete certainty about something.', 'You use it when no question remains at all.']),
   w('conversely', 'C1', 'adverb', 'Used to introduce the opposite of what was just said.', 'وبالعكس', 'Cheap goods sell fast; conversely, luxury items sell slowly but earn more.', 'idea',
       ['It introduces an opposite idea.', 'You use it to turn an argument around.']),
-  w('scarcely', 'C1', 'adverb', 'Only just; almost not.', 'بالكاد / يدوب', 'He had scarcely arrived when the meeting started.', 'quality',
+  w('scarcely', 'C1', 'adverb', 'Only just; barely enough, or a moment before something else (more formal).', 'بالكاد / يدوب (كمية يادوب تكفي أو لحظة قبل حاجة)', 'He had scarcely arrived when the meeting started.', 'quality',
       ['It means something almost did not happen.', 'You use it for amounts that are barely enough.']),
   w('thereby', 'C1', 'adverb', 'As a result of that; by doing that.', 'وبكده / وبالتالي', 'He saved money every month, thereby building a small fortune.', 'idea',
       ['It shows the result of an action just mentioned.', 'Formal writing uses it to mean \'in that way\'.']),
@@ -3170,7 +3170,8 @@ final List<WordEntry> wordBank = [
       ['It weakens authority little by little.', 'Water can do it to the foundations of a building.']),
 ];
 
-/// كل مستويات CEFR المستخدمة في التطبيق بالترتيب.
+/// مستويات التطبيق الداخلية بأسماء A1..C1 بالترتيب.
+/// دي تقديرات داخلية لتنظيم المحتوى، مش شهادة CEFR خارجية.
 const List<String> cefrLevels = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
 /// شرح قصير لكل مستوى بالإنجليزية.
@@ -3209,38 +3210,49 @@ String levelDescriptionAr(String level) {
   }
 }
 
+/// كاش قوائم المستويات: البنك ثابت، فمش لازم نفلتر ١٥٥٧ كلمة
+/// مع كل build. بنرجع نسخة جديدة عشان اللي بيخلط القائمة
+/// (shuffle) ميغيّرش ترتيب الكاش نفسه.
+final Map<String, List<WordEntry>> _wordsByLevelCache = {};
+final Map<String, List<WordEntry>> _wordsUpToLevelCache = {};
+
 /// كلمات مستوى معيّن من البنك.
 List<WordEntry> wordsForLevel(String level) {
-  return wordBank.where((e) => e.level == level).toList();
+  final cached = _wordsByLevelCache.putIfAbsent(
+    level,
+    () => wordBank.where((e) => e.level == level).toList(),
+  );
+  return List<WordEntry>.of(cached);
 }
 
 /// كلمات مستوى معيّن وكل المستويات اللي قبله (مناسبة للألعاب).
 List<WordEntry> wordsUpToLevel(String level) {
   final idx = cefrLevels.indexOf(level);
-  if (idx < 0) return wordBank;
-  final allowed = cefrLevels.sublist(0, idx + 1).toSet();
-  return wordBank.where((e) => allowed.contains(e.level)).toList();
+  if (idx < 0) return List<WordEntry>.of(wordBank);
+  final cached = _wordsUpToLevelCache.putIfAbsent(level, () {
+    final allowed = cefrLevels.sublist(0, idx + 1).toSet();
+    return wordBank.where((e) => allowed.contains(e.level)).toList();
+  });
+  return List<WordEntry>.of(cached);
 }
 
-/// كلمة النهاردة: اختيار حتمي حسب التاريخ من كلمات المستوى
-/// (الأولوية للي لسه متعلمش) — بيستخدمه كارت الرئيسية وشاشة
-/// الكلمة معًا عشان يعرضوا نفس الكلمة دايمًا.
+/// كلمة النهاردة: اختيار حتمي ثابت حسب التاريخ والمستوى طوال
+/// اليوم، حتى لو تعلّم المستخدم الكلمة أو تغيّرت مجموعة المتعلم.
+/// [learned] محفوظة في التوقيع للتوافق مع الاستدعاءات الحالية.
 WordEntry? todaysWord(String level, Set<String> learned, {DateTime? date}) {
   final pool = wordsForLevel(level);
   if (pool.isEmpty) return null;
-  final fresh = pool.where((e) => !learned.contains(e.word)).toList();
-  final source = fresh.isNotEmpty ? fresh : pool;
   final now = date ?? DateTime.now();
   final dayIndex = now.difference(DateTime(now.year)).inDays;
-  return source[dayIndex % source.length];
+  return pool[dayIndex % pool.length];
 }
 
 /// بحث سريع عن كلمة في البنك المدمج — بيستخدمه القاموس كبديل
 /// أوفلاين لما البحث على النت يفشل والكلمة موجودة عندنا.
+final Map<String, WordEntry> _bankByWord = {
+  for (final e in wordBank) e.word: e,
+};
+
 WordEntry? bankWord(String word) {
-  final w = word.trim().toLowerCase();
-  for (final e in wordBank) {
-    if (e.word == w) return e;
-  }
-  return null;
+  return _bankByWord[word.trim().toLowerCase()];
 }

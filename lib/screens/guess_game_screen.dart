@@ -9,6 +9,7 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/dictionary_service.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../services/sound_service.dart';
 
@@ -52,6 +53,9 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
   bool _wasCorrect = false;
   bool _gameOver = false;
   String? _audioUrl;
+  bool _audioLoading = false;
+  bool _audioFailed = false;
+  final ActionGuard _nextGuard = ActionGuard();
 
   // رقم طلب صوت متزايد — نتائج الطلبات القديمة بتتجاهل
   int _audioToken = 0;
@@ -69,6 +73,7 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
 
   @override
   void dispose() {
+    _audioToken++;
     _answerController.dispose();
     super.dispose();
   }
@@ -84,31 +89,59 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
     }
     _entry = fresh[_random.nextInt(fresh.length)];
     _shownWords.add(_entry.word);
-    final others = pool.where((e) => e.word != _entry.word).toList()
-      ..shuffle(_random);
-    _options = ([_entry, ...others.take(3)]..shuffle(_random));
+    // مشتتات معقولة: نفس التصنيف/النوع/المستوى عند الإمكان،
+    // ومن غير مشاركة الهدف في المعنى أو التعريف.
+    _options =
+        buildWordOptions(_entry, pool, random: _random, fallbackPool: wordBank);
     _clueIndex = 0;
     _answered = false;
     _wasCorrect = false;
     _audioUrl = null;
+    _audioLoading = false;
+    _audioFailed = false;
+    _audioToken++; // أي طلب صوت قديم يبقى باطل
     _answerController.clear();
-    _fetchAudio();
+    // ملحوظة خصوصية: مفيش جلب صوت من الشبكة تلقائيًا هنا.
+    // الجلب بيحصل بس لما المستخدم يدوس زر السماع بنفسه.
   }
 
-  Future<void> _fetchAudio() async {
-    final token = ++_audioToken;
+  /// جلب الصوت عند الطلب فقط (ضغطة زر السماع)، مع حالة تحميل
+  /// وfeedback لو الجلب فشل (بنرجع لصوت الجهاز).
+  Future<void> _playPronunciation() async {
+    if (_audioLoading) return;
     final word = _entry.word;
+    if (_audioUrl != null) {
+      await widget.ttsService.pronounce(word, audioUrl: _audioUrl);
+      return;
+    }
+    final token = ++_audioToken;
+    setState(() {
+      _audioLoading = true;
+      _audioFailed = false;
+    });
+    String? audioUrl;
+    var failed = false;
     try {
       final result = await widget.dictService.lookup(word);
-      if (!mounted || token != _audioToken || _entry.word != word) return;
-      setState(() => _audioUrl = result?.audioUrl);
-    } catch (_) {}
+      audioUrl = result?.audioUrl;
+    } catch (_) {
+      failed = true;
+    }
+    if (!mounted || token != _audioToken || _entry.word != word) return;
+    setState(() {
+      _audioUrl = audioUrl;
+      _audioLoading = false;
+      _audioFailed = failed;
+    });
+    await widget.ttsService.pronounce(word, audioUrl: audioUrl);
   }
 
   Future<void> _answer(String guess) async {
     if (_answered || _gameOver) return;
-    final correct =
-        guess.trim().toLowerCase() == _entry.word.toLowerCase();
+    if (guess.trim().isEmpty) return;
+    final entry = _entry;
+    final typed = _typeMode;
+    final correct = guess.trim().toLowerCase() == entry.word.toLowerCase();
     setState(() {
       _answered = true;
       _wasCorrect = correct;
@@ -119,8 +152,10 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
       }
     });
     if (correct) {
-      await widget.progress.markLearned(_entry.word);
-      await widget.progress.addReward(xpGain: 10, pointsGain: 5);
+      final reward = guessReward(typed: typed);
+      await widget.progress.markLearned(entry.word);
+      await widget.progress
+          .addReward(xpGain: reward.xp, pointsGain: reward.points);
       widget.onProgressChanged();
     }
     if (correct) {
@@ -128,15 +163,17 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
     } else {
       SoundService.instance.wrong();
     }
-    widget.ttsService.pronounce(_entry.word, audioUrl: _audioUrl);
+    // مفيش نطق تلقائي: السماع بطلب المستخدم من زر الصوت.
     if (!correct && _lives <= 0) {
       await widget.progress.recordBestScore('guess', _score);
+      if (!mounted || _entry.word != entry.word) return;
       setState(() => _gameOver = true);
       SoundService.instance.lose();
     }
   }
 
   void _next() {
+    if (!_nextGuard.tryAcquire() || _gameOver) return;
     setState(() {
       _round++;
       _newRound();
@@ -267,8 +304,8 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
                     ),
                     child: Directionality(
                       textDirection: TextDirection.ltr,
-                      child: Text(opt.word,
-                          style: const TextStyle(fontSize: 17)),
+                      child:
+                          Text(opt.word, style: const TextStyle(fontSize: 17)),
                     ),
                   ),
                 )),
@@ -313,28 +350,49 @@ class _GuessGameScreenState extends State<GuessGameScreen> {
                   color: fg,
                 ),
               ),
-            const SizedBox(height: 8),
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(_entry.word,
-                  style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.bold)),
-            ),
-            Text('${s.arabicMeaning}: ${_entry.meaningAr}',
-                style: const TextStyle(fontSize: 16)),
-            const SizedBox(height: 4),
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(_entry.definitionEn,
+              const SizedBox(height: 8),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(_entry.word,
+                    style: const TextStyle(
+                        fontSize: 24, fontWeight: FontWeight.bold)),
+              ),
+              Text('${s.arabicMeaning}: ${_entry.meaningAr}',
+                  style: const TextStyle(fontSize: 16)),
+              const SizedBox(height: 4),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(_entry.definitionEn,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontStyle: FontStyle.italic)),
+              ),
+              const SizedBox(height: 8),
+              IconButton(
+                icon: _audioLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.volume_up),
+                tooltip: s.listen,
+                onPressed: _audioLoading ? null : _playPronunciation,
+              ),
+              if (_audioLoading)
+                Text(
+                  LanguageScope.of(context).isArabic
+                      ? 'بنجيب النطق…'
+                      : 'Loading pronunciation…',
+                  style: theme.textTheme.bodySmall,
+                ),
+              if (_audioFailed)
+                Text(
+                  LanguageScope.of(context).isArabic
+                      ? 'معرفناش نجيب صوت من النت، استخدمنا صوت الجهاز.'
+                      : "Couldn't load online audio; using the device voice.",
+                  style: theme.textTheme.bodySmall,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontStyle: FontStyle.italic)),
-            ),
-            const SizedBox(height: 8),
-            IconButton(
-              icon: const Icon(Icons.volume_up),
-              onPressed: () =>
-                  widget.ttsService.pronounce(_entry.word, audioUrl: _audioUrl),
-            ),
+                ),
               if (!_gameOver)
                 FilledButton(
                   onPressed: _next,

@@ -1,0 +1,5 @@
+# LingoForge v1.5.1 verification
+
+Build the candidate using GitHub Actions; never rotate the signing key or publish a release for routine verification. CI checks analysis, all Flutter tests, SHA-256 checksums, the signer of the published v1.4.1, package, version, Internet permission, reminders boot/update actions and widget absence, from the signed APKs themselves.
+
+Install arm64 over a backed-up v1.4.1 without uninstalling. Check the previous level, XP, words, dictionary favorites and reviews. Then validate a fresh Arabic launch at 320 dp and enlarged text, optional placement, all three units with audio and offline text, dictionary with an out-of-bank word online and a local word in airplane mode, rejected microphone permission, repeated audio/recognition, reminder after reboot and a restore round trip. Confirm installation and responsiveness on an economical Android phone before declaring the release final. Speed Round stays hidden and the home-screen widget is deferred in this candidate.

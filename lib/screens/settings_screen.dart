@@ -26,74 +26,255 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _sound = SoundService.instance.enabled;
   bool _reminder = false;
   bool _reminderLoaded = false;
+  ReminderStatus? _reminderStatus;
   int _weeklyGoal = WeeklyGoal.defaultGoal;
+  bool _hasRecovery = false;
+
+  /// نصوص محلية مؤقتة ثنائية اللغة لميزات النسخ الاحتياطي الجديدة،
+  /// لحد ما تتنقل لـ app_language.dart (ملكية عامل آخر).
+  String _t(String en, String ar) =>
+      LanguageScope.of(context).isArabic ? ar : en;
 
   @override
   void initState() {
     super.initState();
     SoundService.instance.loadPref().then((_) {
       if (mounted) setState(() => _sound = SoundService.instance.enabled);
-    });
-    _notif.isEnabled().then((v) {
+    }).catchError((Object _) {});
+    _notif.status().then((result) {
       if (mounted) {
         setState(() {
-          _reminder = v;
+          _reminderStatus = result.status;
+          _reminder = result.status != ReminderStatus.disabled &&
+              result.status != ReminderStatus.permissionDenied;
           _reminderLoaded = true;
         });
       }
+    }).catchError((Object _) {
+      if (mounted) setState(() => _reminderLoaded = true);
     });
     WeeklyGoal.load().then((v) {
       if (mounted) setState(() => _weeklyGoal = v);
-    });
+    }).catchError((Object _) {});
+    _refreshRecovery();
+  }
+
+  void _refreshRecovery() {
+    ProgressBackup.hasRecovery().then((v) {
+      if (mounted) setState(() => _hasRecovery = v);
+    }).catchError((Object _) {});
   }
 
   Future<void> _toggleReminder(bool value) async {
     final s = LanguageScope.of(context).strings;
     setState(() => _reminder = value);
-    final ok =
-        await _notif.setEnabled(value, s.reminderNotifTitle, s.reminderNotifBody);
-    if (!ok && mounted) setState(() => _reminder = false);
+    final result = await _notif.setEnabledWithStatus(
+        value, s.reminderNotifTitle, s.reminderNotifBody);
+    if (!mounted) return;
+    setState(() {
+      _reminderStatus = result.status;
+      // رفض الإذن يعني المفتاح مقفول فعلًا. فشل الجدولة المؤقت
+      // يبقي تفضيل المستخدم ظاهرًا مع شرح الحالة بدل إلغائه بصمت.
+      _reminder = result.status == ReminderStatus.enabled ||
+          result.status == ReminderStatus.scheduleFailed ||
+          result.status == ReminderStatus.unavailable;
+    });
+  }
+
+  String _reminderSubtitle(AppStrings s) {
+    switch (_reminderStatus) {
+      case ReminderStatus.permissionDenied:
+        return _t(
+            'Notifications are blocked. Allow them in system settings, then turn this on again.',
+            'الإشعارات مقفولة. اسمح بيها من إعدادات الجهاز وبعدين شغّل التذكير تاني.');
+      case ReminderStatus.scheduleFailed:
+      case ReminderStatus.unavailable:
+        return _t(
+            'Your preference is saved, but scheduling failed. We will retry when you reopen the app.',
+            'اختيارك محفوظ، لكن جدولة التذكير فشلت. هنحاول تاني لما تفتح التطبيق.');
+      case ReminderStatus.enabled:
+        return s.reminderOn;
+      case ReminderStatus.disabled:
+      case null:
+        return _reminder ? s.reminderOn : s.reminderOff;
+    }
   }
 
   Future<void> _export() async {
-    final json = await ProgressBackup.exportJson();
-    await Share.share(json);
+    try {
+      final json = await ProgressBackup.exportJson();
+      await Share.share(json);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_t('Could not create the backup.',
+              'معرفناش نعمل النسخة الاحتياطية.')),
+        ),
+      );
+    }
   }
 
-  Future<void> _import() async {
+  String _sectionLabel(String section) {
+    switch (section) {
+      case 'progress':
+        return _t('learning progress (level, XP, learned words, scores)',
+            'تقدم التعلم (المستوى، XP، الكلمات المتعلمة، النتائج)');
+      case 'srs':
+        return _t('review cards', 'كروت المراجعة');
+      case 'weeklyGoal':
+        return _t('weekly goal', 'الهدف الأسبوعي');
+      case 'dictionaryLibrary':
+        return _t('dictionary favorites and search history',
+            'مفضلة القاموس وسجل البحث');
+      case 'badges':
+        return _t('seen badges', 'الشارات المشاهدة');
+      case 'settings':
+        return _t('language, theme, and sound settings',
+            'إعدادات اللغة والمظهر والصوت');
+      default:
+        return section;
+    }
+  }
+
+  /// معاينة وتأكيد قبل أي استبدال: إيه اللي هيتستبدل وإيه اللي
+  /// هيتمسح لأنه غائب من النسخة، مع تنبيه نسخة الاسترجاع.
+  Future<bool> _confirmImport(BackupPreview preview) async {
     final s = LanguageScope.of(context).strings;
-    final controller = TextEditingController();
-    final text = await showDialog<String>(
+    final lines = <String>[
+      _t('This backup (format v${preview.version}) will replace:',
+          'النسخة دي (إصدار v${preview.version}) هتستبدل:'),
+      for (final section in preview.replacedSections)
+        '• ${_sectionLabel(section)}',
+      if (preview.level != null || preview.xp != null)
+        _t(
+            'Level: ${preview.level ?? '—'} • XP: ${preview.xp ?? 0} • '
+                'Learned words: ${preview.learnedCount} • '
+                'Review cards: ${preview.srsCount}',
+            'المستوى: ${preview.level ?? '—'} • XP: ${preview.xp ?? 0} • '
+                'كلمات متعلمة: ${preview.learnedCount} • '
+                'كروت مراجعة: ${preview.srsCount}'),
+      if (preview.clearedSections.isNotEmpty) ...[
+        _t('Parts missing from this backup will be cleared:',
+            'الأجزاء الغائبة من النسخة دي هتتمسح:'),
+        for (final section in preview.clearedSections)
+          '• ${_sectionLabel(section)}',
+      ],
+      _t(
+          'Your current data is saved as a recovery copy first, so you '
+              'can undo this import from Settings.',
+          'بياناتك الحالية هتتحفظ الأول كنسخة استرجاع، فتقدر تتراجع '
+              'عن الاستيراد ده من الإعدادات.'),
+    ];
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(s.pasteBackupTitle),
-        content: TextField(
-          controller: controller,
-          maxLines: 6,
-          decoration: InputDecoration(
-            hintText: s.pasteBackupHint,
-            border: const OutlineInputBorder(),
-          ),
+        title: Text(_t('Replace your data?', 'تستبدل بياناتك؟')),
+        content: SingleChildScrollView(
+          child: Text(lines.join('\n')),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(s.cancelAction),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(s.importAction),
           ),
         ],
       ),
     );
+    return confirmed ?? false;
+  }
+
+  Future<void> _import() async {
+    final s = LanguageScope.of(context).strings;
+    final controller = TextEditingController();
+    String? text;
+    try {
+      text = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.pasteBackupTitle),
+          content: TextField(
+            controller: controller,
+            maxLines: 6,
+            decoration: InputDecoration(
+              hintText: s.pasteBackupHint,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(s.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(controller.text),
+              child: Text(s.importAction),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
     if (text == null || text.trim().isEmpty || !mounted) return;
+    // تحقق كامل قبل أي كتابة؛ النسخة الفاسدة لا تمس التقدم.
+    final validation = ProgressBackup.validate(text.trim());
+    if (!validation.isValid || validation.preview == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.importFailed)),
+      );
+      return;
+    }
+    final confirmed = await _confirmImport(validation.preview!);
+    if (!confirmed || !mounted) return;
     final ok = await ProgressBackup.importJson(text.trim());
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(ok ? s.importSuccess : s.importFailed)),
     );
-    if (ok) widget.onImported();
+    if (ok) {
+      _refreshRecovery();
+      widget.onImported();
+    }
+  }
+
+  Future<void> _restoreRecovery() async {
+    final s = LanguageScope.of(context).strings;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t('Undo the last import?', 'تتراجع عن آخر استيراد؟')),
+        content: Text(_t(
+            'This restores the data you had before the last import. '
+                'Your current data becomes the new recovery copy.',
+            'ده هيرجّع البيانات اللي كانت عندك قبل آخر استيراد. '
+                'وبياناتك الحالية هتبقى هي نسخة الاسترجاع الجديدة.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(s.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(_t('Restore', 'استرجاع')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await ProgressBackup.restoreRecovery();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(ok ? s.importSuccess : s.importFailed)),
+    );
+    if (ok) {
+      _refreshRecovery();
+      widget.onImported();
+    }
   }
 
   @override
@@ -163,7 +344,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: Theme.of(context).colorScheme.primary),
                 title: Text(s.reminderTitle,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(_reminder ? s.reminderOn : s.reminderOff),
+                subtitle: Text(_reminderSubtitle(s)),
                 value: _reminder,
                 onChanged: _reminderLoaded ? _toggleReminder : null,
               ),
@@ -209,6 +390,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   Text(s.importHint,
                       style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 6),
+                  Text(s.backupPrivacyNote,
+                      style: Theme.of(context).textTheme.bodySmall),
+                  if (_hasRecovery) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _restoreRecovery,
+                      icon: const Icon(Icons.restore),
+                      label: Text(_t('Undo last import (recovery copy)',
+                          'التراجع عن آخر استيراد (نسخة الاسترجاع)')),
+                    ),
+                  ],
                 ],
               ),
             ),

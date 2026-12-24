@@ -8,6 +8,7 @@ import '../l10n/app_language.dart';
 import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../services/sound_service.dart';
 
@@ -50,6 +51,7 @@ class _MeaningMatchScreenState extends State<MeaningMatchScreen> {
 
   // كلمات ظهرت في الجلسة دي — مبتتكررش قبل ما المجموعة تخلص
   final Set<String> _shownWords = {};
+  final ActionGuard _nextGuard = ActionGuard();
 
   String get _level => widget.progress.level ?? 'A1';
   bool get _answered => _selected != null;
@@ -72,23 +74,9 @@ class _MeaningMatchScreenState extends State<MeaningMatchScreen> {
     }
     _entry = fresh[_random.nextInt(fresh.length)];
     _shownWords.add(_entry.word);
-    // ٣ معاني غلط مميزة من كلمات تانية (يفضّل من نفس المستوى)
-    final meanings = <String>{_entry.meaningAr};
-    final others = pool.where((e) => e.word != _entry.word).toList()
-      ..shuffle(_random);
-    for (final other in others) {
-      if (meanings.length >= 4) break;
-      meanings.add(other.meaningAr);
-    }
-    if (meanings.length < 4) {
-      final rest = wordBank.where((e) => e.word != _entry.word).toList()
-        ..shuffle(_random);
-      for (final other in rest) {
-        if (meanings.length >= 4) break;
-        meanings.add(other.meaningAr);
-      }
-    }
-    _options = meanings.toList()..shuffle(_random);
+    // معانٍ فريدة نصيًا ودلاليًا، مفضّلة نفس التصنيف/النوع/المستوى.
+    _options = buildMeaningOptions(_entry, pool,
+        random: _random, fallbackPool: wordBank);
     _selected = null;
   }
 
@@ -119,6 +107,7 @@ class _MeaningMatchScreenState extends State<MeaningMatchScreen> {
   }
 
   void _next() {
+    if (!_nextGuard.tryAcquire() || _finished) return;
     if (_round >= _totalRounds) {
       widget.progress.recordBestScore('meaning', _score);
       setState(() => _finished = true);

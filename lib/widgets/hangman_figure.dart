@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
+
 /// رسم فيكتوري للعبة الرجل المشنوق مع حركة تأرجح حقيقية: الشخصية
 /// بتتأرجح يمين وشمال من نقطة تعليق الحبل كأنها متعلقة فعلًا،
 /// وليها وشّ (عينين وفم) تعبيراته بتتغير مع الغلطات — وفي الخسارة
@@ -31,7 +33,20 @@ class _HangmanFigureState extends State<HangmanFigure>
   late final AnimationController _sway = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1900),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // تقليل الحركة: مفيش تأرجح مستمر.
+    if (reducedMotionOf(context)) {
+      _sway.stop();
+      _sway.value = 0.5; // زاوية صفر = وضع مستقيم
+    } else if (!_sway.isAnimating) {
+      _sway.repeat(reverse: true);
+    }
+  }
+
   late final Animation<double> _curve =
       CurvedAnimation(parent: _sway, curve: Curves.easeInOut);
 
@@ -45,29 +60,38 @@ class _HangmanFigureState extends State<HangmanFigure>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final max = widget.maxGuesses <= 0 ? 6 : widget.maxGuesses;
-    final parts =
-        ((widget.wrongGuesses / max) * 6).round().clamp(0, 6);
+    final parts = ((widget.wrongGuesses / max) * 6).round().clamp(0, 6);
     final dead = widget.finished && !widget.won;
     // سعة التأرجح: هادية في اللعب، وبتزيد مع الخطر، وأوسع بعد الخسارة
-    final amplitude =
-        dead ? 0.15 : (widget.won ? 0.02 : 0.045 + parts * 0.009);
+    final amplitude = dead ? 0.15 : (widget.won ? 0.02 : 0.045 + parts * 0.009);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final label = rtl
+        ? 'رسم المشنقة: ${widget.wrongGuesses} من $max محاولات خاطئة'
+        : 'Hangman figure: ${widget.wrongGuesses} of $max wrong guesses';
     // الاتجاه LTR دائمًا داخل هذا العنصر حتى لا تنقلب الرسمة في واجهة عربية.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: SizedBox(
-        width: 180,
-        height: 200,
-        child: AnimatedBuilder(
-          animation: _curve,
-          builder: (context, _) => CustomPaint(
-            painter: _HangmanPainter(
-              parts: parts,
-              gallowsColor: scheme.primary,
-              figureColor: scheme.error,
-              swayAngle: (_curve.value * 2 - 1) * amplitude *
-                  (parts == 0 && !dead ? 0.4 : 1),
-              dead: dead,
-              won: widget.finished && widget.won,
+    return Semantics(
+      image: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: SizedBox(
+            width: 180,
+            height: 200,
+            child: AnimatedBuilder(
+              animation: _curve,
+              builder: (context, _) => CustomPaint(
+                painter: _HangmanPainter(
+                  parts: parts,
+                  gallowsColor: scheme.primary,
+                  figureColor: scheme.error,
+                  swayAngle: (_curve.value * 2 - 1) *
+                      amplitude *
+                      (parts == 0 && !dead ? 0.4 : 1),
+                  dead: dead,
+                  won: widget.finished && widget.won,
+                ),
+              ),
             ),
           ),
         ),
@@ -112,7 +136,8 @@ class _HangmanPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     // المشنقة: القاعدة والعمود والعارضة — ثابتة دائمًا.
-    canvas.drawLine(const Offset(15, 190), const Offset(105, 190), gallowsPaint);
+    canvas.drawLine(
+        const Offset(15, 190), const Offset(105, 190), gallowsPaint);
     canvas.drawLine(const Offset(35, 190), const Offset(35, 15), gallowsPaint);
     canvas.drawLine(const Offset(35, 15), const Offset(125, 15), gallowsPaint);
     canvas.drawLine(const Offset(35, 40), const Offset(60, 15), gallowsPaint);
@@ -134,14 +159,16 @@ class _HangmanPainter extends CustomPainter {
       _drawFace(canvas);
     }
     if (parts >= 2) {
-      canvas.drawLine(
-          const Offset(125, neckY), const Offset(125, bodyBottomY), figurePaint);
+      canvas.drawLine(const Offset(125, neckY), const Offset(125, bodyBottomY),
+          figurePaint);
     }
     if (parts >= 3) {
-      canvas.drawLine(const Offset(125, 86), const Offset(103, 104), figurePaint);
+      canvas.drawLine(
+          const Offset(125, 86), const Offset(103, 104), figurePaint);
     }
     if (parts >= 4) {
-      canvas.drawLine(const Offset(125, 86), const Offset(147, 104), figurePaint);
+      canvas.drawLine(
+          const Offset(125, 86), const Offset(147, 104), figurePaint);
     }
     if (parts >= 5) {
       canvas.drawLine(
@@ -171,8 +198,10 @@ class _HangmanPainter extends CustomPainter {
     if (dead) {
       // عينين X — اتشنق للآخر
       for (final c in [leftEye, rightEye]) {
-        canvas.drawLine(c + const Offset(-3, -3), c + const Offset(3, 3), stroke);
-        canvas.drawLine(c + const Offset(-3, 3), c + const Offset(3, -3), stroke);
+        canvas.drawLine(
+            c + const Offset(-3, -3), c + const Offset(3, 3), stroke);
+        canvas.drawLine(
+            c + const Offset(-3, 3), c + const Offset(3, -3), stroke);
       }
       // فم مفتوح ولسان طالع
       canvas.drawOval(
@@ -191,12 +220,8 @@ class _HangmanPainter extends CustomPainter {
     if (won) {
       // عينين مبسوطة مقفولة (قوسين) وابتسامة
       for (final c in [leftEye, rightEye]) {
-        canvas.drawArc(
-            Rect.fromCenter(center: c, width: 7, height: 5),
-            math.pi * 1.08,
-            math.pi * 0.84,
-            false,
-            stroke);
+        canvas.drawArc(Rect.fromCenter(center: c, width: 7, height: 5),
+            math.pi * 1.08, math.pi * 0.84, false, stroke);
       }
       canvas.drawArc(
           Rect.fromCenter(center: const Offset(125, 62), width: 11, height: 9),
@@ -235,5 +260,11 @@ class _HangmanPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HangmanPainter oldDelegate) => true;
+  bool shouldRepaint(_HangmanPainter oldDelegate) =>
+      oldDelegate.parts != parts ||
+      oldDelegate.gallowsColor != gallowsColor ||
+      oldDelegate.figureColor != figureColor ||
+      oldDelegate.swayAngle != swayAngle ||
+      oldDelegate.dead != dead ||
+      oldDelegate.won != won;
 }

@@ -9,6 +9,7 @@ import '../models/user_progress.dart';
 import '../models/word_entry.dart';
 import '../services/sound_service.dart';
 import '../services/tts_service.dart';
+import '../utils/game_logic.dart';
 import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
 
@@ -46,6 +47,7 @@ class _TrueFalseGameScreenState extends State<TrueFalseGameScreen> {
   bool _answered = false;
   bool _finished = false;
   final Set<String> _shownWords = {};
+  final ActionGuard _nextGuard = ActionGuard();
 
   String get _level => widget.progress.level ?? 'A1';
 
@@ -68,10 +70,12 @@ class _TrueFalseGameScreenState extends State<TrueFalseGameScreen> {
     if (_isTrue) {
       _shownMeaning = _entry.meaningAr;
     } else {
-      final others = pool
-          .where((e) => e.word != _entry.word && e.meaningAr != _entry.meaningAr)
-          .toList();
-      _shownMeaning = others[_random.nextInt(others.length)].meaningAr;
+      // معنى غلط فعلًا: لا يشارك معنى الهدف ولا أي بديل منه.
+      final others = pickDistractorEntries(_entry, pool,
+          count: 1, random: _random, fallbackPool: wordBank);
+      _shownMeaning =
+          others.isEmpty ? _entry.meaningAr : others.first.meaningAr;
+      if (others.isEmpty) _isTrue = true;
     }
     _answered = false;
     _lastCorrect = null;
@@ -92,8 +96,11 @@ class _TrueFalseGameScreenState extends State<TrueFalseGameScreen> {
     });
     if (correct) {
       SoundService.instance.correct();
-      await widget.progress.markLearned(_entry.word);
-      await widget.progress.addReward(xpGain: 10, pointsGain: 5);
+      // احتمال التخمين 50%: مكافأة صغيرة، والكلمة لا تُعلَّم
+      // كمتعلمة من إجابة واحدة بلا إثبات أقوى.
+      final reward = trueFalseReward();
+      await widget.progress
+          .addReward(xpGain: reward.xp, pointsGain: reward.points);
       widget.onProgressChanged();
     } else {
       SoundService.instance.wrong();
@@ -102,6 +109,7 @@ class _TrueFalseGameScreenState extends State<TrueFalseGameScreen> {
   }
 
   void _next() {
+    if (!_nextGuard.tryAcquire() || _finished) return;
     if (_round >= _totalRounds) {
       widget.progress.recordBestScore('truefalse', _score);
       setState(() => _finished = true);
@@ -239,6 +247,14 @@ class _TrueFalseGameScreenState extends State<TrueFalseGameScreen> {
             Text('${_entry.word} = ${_entry.meaningAr}',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Text(
+              LanguageScope.of(context).isArabic
+                  ? 'اللعبة دي مكافأتها صغيرة ومش بتعلّم الكلمة، عشان التخمين فيها ٥٠٪.'
+                  : 'This game gives small XP and does not mark the word as learned, since guessing is 50/50.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 12),
             FilledButton(onPressed: _next, child: Text(s.nextRound)),
           ],

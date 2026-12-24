@@ -11,7 +11,9 @@ import '../widgets/app_background.dart';
 import '../widgets/mascot.dart';
 import '../widgets/motion.dart';
 import 'daily_challenge_screen.dart';
+import 'lesson_path_screen.dart';
 import 'settings_screen.dart';
+import 'stats_screen.dart' show displayStreak;
 import 'my_words_screen.dart';
 import 'word_of_day_screen.dart';
 
@@ -54,6 +56,7 @@ class HomeScreen extends StatelessWidget {
             onPressed: () => ThemeScope.of(context).cycle(),
           ),
           TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => lang.toggle(),
             child: Text(
               lang.isArabic ? 'EN' : 'عربي',
@@ -66,7 +69,11 @@ class HomeScreen extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
-            tooltip: s.retakeTestTooltip,
+            tooltip: progress.level == null
+                ? (lang.isArabic
+                    ? 'اختبار تحديد المستوى (اختياري)'
+                    : 'Optional placement test')
+                : s.retakeTestTooltip,
             onPressed: onRetakePlacement,
           ),
         ],
@@ -75,6 +82,15 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            FilledButton.icon(
+              icon: const Icon(Icons.chat_bubble_outline),
+              onPressed: () =>
+                  _open(context, LessonPathScreen(ttsService: ttsService)),
+              label: Text(LanguageScope.of(context).isArabic
+                  ? 'ابدأ ٥ دقايق'
+                  : 'Start a 5-minute lesson'),
+            ),
+            const SizedBox(height: 12),
             EntranceFade(child: _levelCard(context, level)),
             const SizedBox(height: 16),
             EntranceFade(
@@ -104,6 +120,8 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 20),
+            _sectionTitle(context, s.appSection),
             _featureButton(
               context,
               icon: Icons.settings,
@@ -127,8 +145,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context, Widget screen) async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => screen));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
     // رجوع من أي شاشة ممكن يغيّر الحالة (مراجعة/تحدي) — نحدّث
     onProgressChanged();
   }
@@ -142,13 +159,12 @@ class HomeScreen extends StatelessWidget {
     final atLevel = wordsForLevel(level);
     final learnedHere =
         atLevel.where((e) => progress.learnedWords.contains(e.word)).length;
-    final idx = cefrLevels.indexOf(level);
-    final nextLevel =
-        (idx >= 0 && idx < cefrLevels.length - 1) ? cefrLevels[idx + 1] : null;
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF0E9488), Color(0xFF6C4CF1)],
+          // ألوان أعمق من الهوية الأصلية عشان النص الأبيض الصغير
+          // يعدّي تباين 4.5:1 على الطرفين (كان ~2.6-3.7:1)
+          colors: [Color(0xFF0B7A6E), Color(0xFF6C4CF1)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -176,7 +192,11 @@ class HomeScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.levelLabel(level),
+                        progress.level == null
+                            ? (lang.isArabic
+                                ? 'ابدأ من الأساسيات'
+                                : 'Start with the basics')
+                            : s.levelLabel(level),
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -187,7 +207,7 @@ class HomeScreen extends StatelessWidget {
                         lang.isArabic
                             ? levelDescriptionAr(level)
                             : levelDescriptionEn(level),
-                        style: const TextStyle(color: Colors.white70),
+                        style: const TextStyle(color: Colors.white),
                       ),
                     ],
                   ),
@@ -202,15 +222,20 @@ class HomeScreen extends StatelessWidget {
                 _stat(context, Icons.monetization_on, s.pointsLabel,
                     '${progress.points}'),
                 _stat(context, Icons.local_fire_department, s.streakLabel,
-                    '${progress.streak}'),
+                    '${displayStreak(progress)}'),
               ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              s.xpPointsNote,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
             const SizedBox(height: 14),
             Text(
-              nextLevel != null
-                  ? s.levelProgressNote(nextLevel)
-                  : s.topLevelNote,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              lang.isArabic
+                  ? 'كلمات اتدرّبت عليها: $learnedHere من ${atLevel.length}'
+                  : 'Words practised: $learnedHere of ${atLevel.length}',
+              style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
             const SizedBox(height: 6),
             TweenAnimationBuilder<double>(
@@ -239,9 +264,10 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 4),
         Text(value,
             style: const TextStyle(
-                fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white)),
-        Text(label,
-            style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: Colors.white)),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
       ],
     );
   }
@@ -253,8 +279,10 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final entry = todaysWord(level, progress.learnedWords);
     if (entry == null) return const SizedBox.shrink();
+    // البطاقة كلها قابلة للضغط، مش الزر الطرفي بس
     return Card(
       child: ListTile(
+        minTileHeight: 64,
         leading: CircleAvatar(
           backgroundColor: theme.colorScheme.secondaryContainer,
           child: Icon(Icons.today, color: theme.colorScheme.secondary),
@@ -265,22 +293,25 @@ class HomeScreen extends StatelessWidget {
           textDirection: TextDirection.ltr,
           child: Text(
             '${entry.word} — ${entry.meaningAr}',
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        trailing: TextButton(
-          onPressed: () => _open(
-            context,
-            WordOfDayScreen(
-              progress: progress,
-              dictService: dictService,
-              ttsService: ttsService,
-              onProgressChanged: onProgressChanged,
-              initialEntry: entry,
-            ),
+        trailing: Icon(
+          LanguageScope.of(context).isArabic
+              ? Icons.arrow_back_ios
+              : Icons.arrow_forward_ios,
+          size: 18,
+        ),
+        onTap: () => _open(
+          context,
+          WordOfDayScreen(
+            progress: progress,
+            dictService: dictService,
+            ttsService: ttsService,
+            onProgressChanged: onProgressChanged,
+            initialEntry: entry,
           ),
-          child: Text(s.seeWord),
         ),
       ),
     );
@@ -289,24 +320,30 @@ class HomeScreen extends StatelessWidget {
   Widget _reviewBanner(BuildContext context, int dueCount) {
     final s = LanguageScope.of(context).strings;
     final theme = Theme.of(context);
+    // البانر كله قابل للضغط، مش الزر الطرفي بس
     return Card(
       color: theme.colorScheme.tertiaryContainer,
       child: ListTile(
+        minTileHeight: 64,
         leading: Icon(Icons.alarm, color: theme.colorScheme.tertiary),
         title: Text(
           s.reviewDueCount(dueCount),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        trailing: FilledButton.tonal(
-          onPressed: () => _open(
-            context,
-            MyWordsScreen(
-              progress: progress,
-              srs: srsStore,
-              ttsService: ttsService,
-            ),
+        subtitle: Text(s.startReview),
+        trailing: Icon(
+          LanguageScope.of(context).isArabic
+              ? Icons.arrow_back_ios
+              : Icons.arrow_forward_ios,
+          size: 18,
+        ),
+        onTap: () => _open(
+          context,
+          MyWordsScreen(
+            progress: progress,
+            srs: srsStore,
+            ttsService: ttsService,
           ),
-          child: Text(s.startReview),
         ),
       ),
     );
@@ -334,8 +371,9 @@ class HomeScreen extends StatelessWidget {
   }) {
     return Card(
       child: ListTile(
-        leading: Icon(icon,
-            size: 32, color: Theme.of(context).colorScheme.primary),
+        minTileHeight: 64,
+        leading:
+            Icon(icon, size: 32, color: Theme.of(context).colorScheme.primary),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(subtitle),
         trailing: Icon(

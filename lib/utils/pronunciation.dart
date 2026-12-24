@@ -47,3 +47,27 @@ bool pronunciationMatches(String heard, String target) {
   if (!t.contains(' ') && h.split(' ').contains(t)) return true;
   return t.length >= 5 && levenshtein(h, t) <= 1;
 }
+
+/// هوية جلسة نطق واحدة: كل محاولة تسجيل ليها token وكلمة هدف.
+/// أي نتيجة/خطأ جاي من محاولة قديمة (المستخدم انتقل لكلمة تانية
+/// أو خرج من الشاشة) لازم يترفض بدل ما يتقارن بالكلمة الحالية.
+class PronunciationSession {
+  int _token = 0;
+  String? _targetWord;
+
+  /// بدء محاولة جديدة لكلمة معينة؛ بيرجع token المحاولة.
+  int begin(String targetWord) {
+    _targetWord = targetWord;
+    return ++_token;
+  }
+
+  /// هل النتيجة دي تخص المحاولة والكلمة الحاليتين فعلًا؟
+  bool isCurrent(int token, String targetWord) =>
+      token == _token && targetWord == _targetWord;
+
+  /// إبطال أي محاولة جارية (انتقال لكلمة تانية / dispose).
+  void invalidate() {
+    _token++;
+    _targetWord = null;
+  }
+}

@@ -3,7 +3,7 @@
 class PhraseEntry {
   final String en;
   final String ar;
-  final String category; // greetings | travel | food | shopping | work | daily
+  final String category; // greetings | travel | food | shopping | work | daily | health | phone
 
   const PhraseEntry(this.en, this.ar, this.category);
 }
